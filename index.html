@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCI DSS Intern Walkthrough — Week 1 (30 min)</title>
+<style>
+:root{--red:#EB001B;--navy:#1A1A2E;--blue:#1A3A5C;--gold:#FFCB05;--green:#16A34A;--purple:#7C3AED;--orange:#D97706;--light:#F4F6FB;--white:#fff;--gray:#6B7280;--border:#E5E7EB;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--light);color:#222;min-height:100vh;}
+.shell{display:flex;flex-direction:column;min-height:100vh;}
+/* TOP BAR */
+.topbar{background:var(--navy);padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100;position:sticky;top:0;}
+.brand{color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;}
+.brand-tag{background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;}
+.top-right{display:flex;align-items:center;gap:10px;}
+.timer-badge{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;}
+.gloss-btn{background:var(--gold);color:var(--navy);font-size:11px;font-weight:800;padding:5px 13px;border-radius:20px;cursor:pointer;border:none;transition:.2s;}
+.gloss-btn:hover{background:#e6b800;}
+.top-prog{display:flex;align-items:center;gap:7px;}
+.top-prog-label{color:rgba(255,255,255,.55);font-size:11px;}
+.top-track{width:110px;height:6px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;}
+.top-fill{height:100%;background:var(--gold);border-radius:6px;transition:width .5s;}
+.top-pct{color:rgba(255,255,255,.85);font-size:12px;font-weight:700;}
+/* STEPS */
+.steps-bar{background:var(--blue);padding:9px 24px;display:flex;gap:0;overflow-x:auto;flex-shrink:0;}
+.step-item{display:flex;align-items:center;gap:0;flex-shrink:0;}
+.step-dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:rgba(255,255,255,.35);transition:.3s;}
+.step-dot.active{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+.step-dot.done{background:var(--green);border-color:var(--green);color:#fff;}
+.step-label{font-size:11px;color:rgba(255,255,255,.4);margin:0 8px;font-weight:600;white-space:nowrap;transition:.3s;}
+.step-label.active{color:#fff;}.step-label.done{color:rgba(255,255,255,.65);}
+.step-sep{color:rgba(255,255,255,.2);font-size:12px;margin:0 2px;}
+/* GLOSSARY PANEL */
+.gloss-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;}
+.gloss-overlay.open{display:block;}
+.gloss-panel{position:fixed;top:0;right:-420px;width:400px;max-width:95vw;height:100vh;background:#fff;z-index:201;transition:right .3s ease;box-shadow:-4px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;}
+.gloss-panel.open{right:0;}
+.gloss-head{background:var(--navy);padding:18px 20px;display:flex;align-items:center;justify-content:space-between;}
+.gloss-head h2{color:#fff;font-size:15px;font-weight:800;}
+.gloss-close{background:rgba(255,255,255,.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.gloss-body{flex:1;overflow-y:auto;padding:16px;}
+.gloss-search{width:100%;padding:9px 14px;border:2px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:14px;font-family:inherit;}
+.gloss-search:focus{outline:none;border-color:var(--blue);}
+.gloss-item{border-bottom:1px solid var(--border);padding:12px 0;}
+.gloss-item:last-child{border-bottom:none;}
+.gloss-abbr{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:3px;}
+.gloss-full{font-size:12px;font-weight:700;color:var(--red);margin-bottom:4px;}
+.gloss-def{font-size:12.5px;color:#555;line-height:1.6;}
+.gloss-example{font-size:11.5px;color:var(--gray);font-style:italic;margin-top:4px;}
+/* INLINE ABBR TOOLTIP */
+.abbr-term{border-bottom:2px dashed var(--gold);cursor:help;position:relative;color:var(--navy);font-weight:700;}
+.abbr-tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:11px;padding:6px 10px;border-radius:7px;white-space:nowrap;z-index:50;font-weight:400;max-width:220px;white-space:normal;text-align:center;line-height:1.4;}
+.abbr-tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--navy);}
+.abbr-term:hover .abbr-tip{display:block;}
+/* MAIN */
+.main{flex:1;max-width:840px;margin:0 auto;padding:26px 18px;width:100%;}
+.screen{display:none;animation:fadeIn .3s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+/* CARDS */
+.mission-card{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.08);overflow:hidden;margin-bottom:20px;}
+.mission-header{padding:18px 22px;border-bottom:2px solid var(--light);display:flex;align-items:center;gap:12px;}
+.mission-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.icon-red{background:#fee2e2;}.icon-blue{background:#dbeafe;}.icon-purple{background:#ede9fe;}.icon-green{background:#dcfce7;}.icon-orange{background:#ffedd5;}.icon-gold{background:#fef9c3;}
+.mission-meta{flex:1;}
+.mission-tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--red);margin-bottom:3px;}
+.mission-title{font-size:17px;font-weight:800;color:var(--navy);}
+.mission-time{font-size:11px;color:var(--gray);margin-top:2px;}
+.mission-body{padding:22px;}
+/* DIALOGUE */
+.dialogue{display:flex;gap:12px;background:#F8FAFC;border-radius:12px;padding:14px 16px;margin-bottom:18px;border-left:4px solid var(--blue);}
+.avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.av-sarah{background:var(--blue);}
+.av-you{background:#dcfce7;}
+.dialogue-bubble{flex:1;}
+.dialogue-name{font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.dialogue-text{font-size:13.5px;color:#444;line-height:1.75;}
+.dialogue-text strong{color:var(--navy);}
+/* CONCEPT */
+.concept{background:var(--light);border-radius:12px;padding:16px 18px;margin-bottom:18px;}
+.concept-title{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;}
+.concept-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:540px){.concept-grid{grid-template-columns:1fr;}}
+.concept-item{background:#fff;border-radius:10px;padding:13px;border:2px solid var(--border);}
+.ci-icon{font-size:18px;margin-bottom:5px;}
+.ci-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+.ci-text{font-size:12px;color:var(--gray);line-height:1.55;}
+/* FACT BOX */
+.fact-box{background:#fffbeb;border:2px solid #fde68a;border-radius:10px;padding:13px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;}
+.fact-icon{font-size:20px;flex-shrink:0;}
+.fact-text{font-size:13px;color:#78350f;line-height:1.6;}
+.fact-text strong{color:#92400e;}
+/* ACTIVITY */
+.activity-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.activity-label{display:inline-flex;align-items:center;gap:5px;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:4px 11px;border-radius:20px;letter-spacing:.5px;}
+.activity-num{font-size:12px;color:var(--gray);font-weight:600;}
+.activity-prompt{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:6px;}
+.activity-sub{font-size:13px;color:var(--gray);margin-bottom:14px;line-height:1.5;}
+/* FEEDBACK */
+.feedback{border-radius:10px;padding:13px 15px;font-size:13px;line-height:1.65;display:none;margin:10px 0;}
+.feedback.show{display:block;}
+.feedback.good{background:#dcfce7;border-left:4px solid var(--green);color:#14532d;}
+.feedback.bad{background:#fee2e2;border-left:4px solid #ef4444;color:#991b1b;}
+.feedback.info{background:#fffbeb;border-left:4px solid var(--orange);color:#78350f;}
+/* BUTTONS */
+.btn{padding:10px 24px;border-radius:9px;border:none;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--red);color:#fff;}.btn-primary:hover{background:#c50017;}
+.btn-navy{background:var(--navy);color:#fff;}.btn-navy:hover{background:#2d2d4a;}
+.btn-ghost{background:#fff;border:2px solid var(--border);color:var(--navy);}.btn-ghost:hover{background:var(--light);}
+.btn-success{background:var(--green);color:#fff;}.btn-success:hover{background:#14803a;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.divider{height:2px;background:var(--light);margin:18px 0;}
+/* QUIZ */
+.q-card{background:#fff;border:2px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px;}
+.q-num{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;}
+.q-text{font-size:15px;font-weight:700;color:var(--navy);line-height:1.5;margin-bottom:16px;}
+.options{display:grid;gap:8px;}
+.opt{padding:11px 16px;border-radius:9px;border:2px solid var(--border);background:#fafafa;cursor:pointer;font-size:13px;font-weight:500;color:#444;transition:.15s;display:flex;align-items:center;gap:10px;}
+.opt:hover:not(.opt-correct):not(.opt-wrong){border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.opt-letter{width:24px;height:24px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.opt.opt-correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.opt.opt-correct .opt-letter{background:var(--green);color:#fff;}
+.opt.opt-wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;}
+.opt.opt-wrong .opt-letter{background:#ef4444;color:#fff;}
+/* DRAG & DROP */
+.chip-bank{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#f8fafc;border-radius:10px;min-height:56px;margin-bottom:10px;border:2px dashed var(--border);}
+.chip{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:grab;user-select:none;transition:.15s;border:2px solid transparent;}
+.chip:hover{transform:translateY(-2px);box-shadow:0 3px 10px rgba(0,0,0,.1);}
+.chip.dragging{opacity:.3;}
+.chip.chip-correct{cursor:default!important;border-color:var(--green)!important;background:#dcfce7!important;color:#14532d!important;}
+.chip.chip-wrong{animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.drop-zones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px;}
+@media(max-width:500px){.drop-zones{grid-template-columns:1fr;}}
+.drop-zone{min-height:110px;border-radius:12px;padding:12px;border:2px dashed;}
+.dz-in{background:#F0F7FB;border-color:#AECCE8;}.dz-out{background:#F9FAFB;border-color:#D1D5DB;}
+.dz-in.dz-over{background:#dbeafe;border-color:var(--blue);}
+.dz-out.dz-over{background:#f0f0f0;border-color:var(--gray);}
+.dz-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.dz-in .dz-title{color:var(--blue);}.dz-out .dz-title{color:var(--gray);}
+.dz-items{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;}
+/* MATCHING */
+.match-grid{display:grid;gap:10px;margin-bottom:12px;}
+.match-row{display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:start;}
+@media(max-width:480px){.match-row{grid-template-columns:1fr;}}
+.match-left{background:#fff;border:2px solid var(--border);border-radius:9px;padding:10px 13px;font-size:13px;font-weight:700;color:var(--navy);}
+.match-options{display:flex;flex-wrap:wrap;gap:7px;}
+.match-opt{padding:7px 13px;border-radius:8px;border:2px solid var(--border);background:#fafafa;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;color:#555;}
+.match-opt:hover{border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.match-opt.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.match-opt.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+/* SCENARIO */
+.scenario{background:#fffbeb;border:2px solid #fde68a;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+.scenario-tag{font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.scenario-text{font-size:13.5px;color:#333;font-weight:600;line-height:1.55;}
+.role-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+@media(max-width:460px){.role-opts{grid-template-columns:1fr;}}
+.role-btn{padding:10px 13px;border-radius:9px;border:2px solid var(--border);background:#fff;font-size:12.5px;font-weight:600;color:#444;cursor:pointer;transition:.2s;text-align:left;}
+.role-btn:hover{border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.role-btn.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.role-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+/* FLOW */
+.flow-stages{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px;}
+.flow-stage{background:#fff;border:2px solid var(--border);border-radius:9px;padding:11px 16px;text-align:center;font-size:13px;font-weight:700;color:#999;cursor:pointer;transition:.25s;min-width:90px;}
+.flow-stage:hover:not(.lit):not(.mc){border-color:var(--navy);color:var(--navy);}
+.flow-stage.lit{background:var(--navy);border-color:var(--navy);color:#fff;}
+.flow-stage.mc{background:var(--red);border-color:var(--red);color:#fff;}
+.flow-path{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;min-height:50px;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:10px;border:2px dashed var(--border);}
+.fp-node{padding:7px 15px;border-radius:8px;font-size:12px;font-weight:700;color:#fff;animation:popIn .2s;}
+.fp-arrow{font-size:16px;color:var(--red);}
+@keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+/* CHD PICKER */
+.chd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px;}
+@media(max-width:500px){.chd-grid{grid-template-columns:1fr 1fr;}}
+.chd-item{background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer;transition:.2s;font-size:12px;font-weight:600;color:#444;}
+.chd-item:hover{border-color:var(--blue);background:#eff6ff;}
+.chd-item.selected{border-color:var(--blue);background:#eff6ff;color:var(--blue);}
+.chd-item.correct{border-color:var(--green)!important;background:#dcfce7!important;color:#14532d!important;}
+.chd-item.wrong{border-color:#ef4444!important;background:#fee2e2!important;color:#991b1b!important;animation:shake .3s;}
+.chd-item.missed{border-color:var(--orange)!important;background:#fffbeb!important;color:#78350f!important;}
+.chd-item .ci{font-size:20px;margin-bottom:4px;}
+/* TRUE/FALSE */
+.tf-question{background:#fff;border:2px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:10px;}
+.tf-text{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px;line-height:1.5;}
+.tf-btns{display:flex;gap:10px;}
+.tf-btn{flex:1;padding:10px;border-radius:9px;border:2px solid var(--border);background:#fafafa;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;}
+.tf-btn:hover{border-color:var(--blue);background:#eff6ff;}
+.tf-btn.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.tf-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+/* WELCOME */
+.welcome-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);border-radius:18px;padding:40px 36px;text-align:center;color:#fff;margin-bottom:20px;}
+.welcome-hero .em{font-size:54px;margin-bottom:10px;}
+.welcome-hero h1{font-size:26px;font-weight:900;margin-bottom:8px;}
+.welcome-hero h1 span{color:var(--gold);}
+.welcome-hero p{font-size:14px;color:rgba(255,255,255,.8);max-width:500px;margin:0 auto 22px;line-height:1.7;}
+.w-stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;}
+.w-stat{background:rgba(255,255,255,.1);border-radius:9px;padding:10px 18px;text-align:center;}
+.w-stat .num{font-size:22px;font-weight:900;color:var(--gold);}
+.w-stat .lbl{font-size:11px;color:rgba(255,255,255,.6);margin-top:1px;}
+/* COMPLETE */
+.complete-wrap{text-align:center;padding:30px 16px;}
+.badge-circle{width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#f59e0b);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 8px 28px rgba(245,158,11,.3);}
+.badge-icon{font-size:40px;}
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:440px;margin:0 auto 22px;}
+.score-item{background:#fff;border-radius:10px;padding:14px;border:2px solid var(--border);}
+.score-num{font-size:26px;font-weight:900;color:var(--navy);}
+.score-lbl{font-size:11px;color:var(--gray);font-weight:600;margin-top:2px;}
+.summary-list{background:#fff;border-radius:12px;padding:18px 22px;max-width:560px;margin:0 auto 22px;text-align:left;border:2px solid var(--border);}
+.summary-list h3{font-size:13px;font-weight:800;color:var(--navy);margin-bottom:12px;}
+.sum-row{display:flex;gap:9px;margin-bottom:9px;font-size:13px;color:#444;line-height:1.55;align-items:flex-start;}
+.sum-icon{font-size:15px;flex-shrink:0;margin-top:1px;}
+/* LOCKED */
+.locked-wrap{text-align:center;padding:30px;color:var(--gray);}
+.lock-icon{font-size:36px;margin-bottom:8px;}
+
+/* SIDE PANELS */
+.side-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;}
+.side-overlay.open{display:block;}
+.side-panel{position:fixed;top:0;right:-110%;width:460px;max-width:95vw;height:100vh;background:#fff;z-index:201;transition:right .3s ease;box-shadow:-4px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;}
+.side-panel.open{right:0;}
+.side-head{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #e5e7eb;}
+.side-head h2{font-size:15px;font-weight:800;color:#fff;}
+.side-close{background:rgba(255,255,255,.18);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.side-body{flex:1;overflow-y:auto;padding:16px;}
+/* DELIVERABLE TABS */
+.hw-dtab{flex:1;padding:10px 4px;font-size:11px;font-weight:700;text-align:center;cursor:pointer;border:none;background:transparent;color:#92400e;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.15s;white-space:nowrap;}
+.hw-dtab.active{color:#D97706;border-bottom-color:#D97706;background:rgba(217,119,6,.07);}
+.hw-dtab:hover:not(.active){background:rgba(217,119,6,.05);color:#D97706;}
+/* SKIP BUTTON */
+.skip-btn{margin-left:auto;padding:5px 14px;border-radius:20px;border:2px solid #d1d5db;background:#f3f4f6;color:#6b7280;font-size:11px;font-weight:700;cursor:pointer;transition:.2s;white-space:nowrap;display:flex;align-items:center;gap:5px;}
+.skip-btn:hover{background:#fee2e2;border-color:var(--red);color:var(--red);}
+/* TOP BAR BUTTONS */
+.top-btn{font-size:11px;font-weight:800;padding:5px 11px;border-radius:20px;cursor:pointer;border:none;transition:.2s;white-space:nowrap;}
+.btn-gold{background:var(--gold);color:var(--navy);}.btn-gold:hover{background:#e6b800;}
+.btn-purple{background:#7C3AED;color:#fff;}.btn-purple:hover{background:#6d28d9;}
+.btn-orange{background:#D97706;color:#fff;}.btn-orange:hover{background:#b45309;}
+/* INV BADGES */
+.inv-item{display:flex;gap:8px;padding:8px 10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:6px;align-items:flex-start;}
+.inv-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+.inv-name{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:2px;}
+.inv-desc{font-size:11.5px;color:#6b7280;line-height:1.5;}
+.inv-scope-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;margin-left:auto;flex-shrink:0;margin-top:2px;}
+.badge-in{background:#dcfce7;color:#14532d;}.badge-out{background:#f3f4f6;color:#6b7280;}.badge-con{background:#fef9c3;color:#854d0e;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- GLOSSARY OVERLAY -->
+<div class="gloss-overlay" id="glossOverlay" onclick="closeGloss()"></div>
+<div class="gloss-panel" id="glossPanel">
+  <div class="gloss-head">
+    <h2>📖 Abbreviations & Glossary</h2>
+    <button class="gloss-close" onclick="closeGloss()">✕</button>
+  </div>
+  <div class="gloss-body">
+    <input class="gloss-search" placeholder="Search abbreviations..." oninput="filterGloss(this.value)" id="glossSearch">
+    <div id="glossList"></div>
+  </div>
+</div>
+
+<!-- REQUIREMENTS PANEL -->
+<div class="side-overlay" id="reqOverlay" onclick="closeReqPanel()"></div>
+<div class="side-panel" id="reqPanel">
+  <div class="side-head" style="background:#7C3AED;">
+    <h2>📋 12 PCI DSS Requirements</h2>
+    <button class="side-close" onclick="closeReqPanel()">✕</button>
+  </div>
+  <div class="side-body" id="reqPanelBody">
+    <p style="font-size:12px;color:#6b7280;margin-bottom:12px;line-height:1.6;">All 12 requirements organized by the 6 PCI DSS Goals. Click a goal to expand.</p>
+    <div id="reqPanelAccordion"></div>
+  </div>
+</div>
+
+<!-- HOMEWORK PANEL -->
+<div class="side-overlay" id="hwOverlay" onclick="closeHwPanel()"></div>
+<div class="side-panel" id="hwPanel">
+  <div class="side-head" style="background:#D97706;">
+    <h2>📝 Week 1 Homework Guide</h2>
+    <button class="side-close" onclick="closeHwPanel()">✕</button>
+  </div>
+  <div class="side-body" style="padding:0;display:flex;flex-direction:column;">
+    <div style="display:flex;border-bottom:2px solid #fed7aa;background:#fff7ed;flex-shrink:0;">
+      <button class="hw-dtab active" id="htab1" onclick="showHwTab('hw1',this)">📌 Deliverable 1</button>
+      <button class="hw-dtab" id="htab2" onclick="showHwTab('hw2',this)">📊 Deliverable 2</button>
+      <button class="hw-dtab" id="htab3" onclick="showHwTab('hw3',this)">👥 Deliverable 3</button>
+      <button class="hw-dtab" id="htab4" onclick="showHwTab('hw4',this)">🗄️ CDE Inventory</button>
+    </div>
+    <div style="padding:16px;overflow-y:auto;flex:1;">
+
+    <!-- D1: CDE DIAGRAM -->
+    <div id="hw1">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 1</span>
+        <span style="font-size:14px;font-weight:800;color:var(--navy);">CDE Scope Diagram</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:12px;">Draw or recreate this diagram with labeled zones, VLANs, firewalls, and data flow arrows.</p>
+      <div style="background:#f8fafc;border:2px solid #e5e7eb;border-radius:12px;padding:14px;font-size:12px;">
+        <div style="text-align:center;color:#6b7280;font-size:11px;font-weight:600;margin-bottom:6px;">🌐 INTERNET / EXTERNAL NETWORKS</div>
+        <div style="text-align:center;font-size:11px;color:#aaa;margin:3px 0;">↕ TLS 1.2+ encrypted</div>
+        <div style="background:#fee2e2;border:2px solid #fca5a5;border-radius:8px;padding:8px 12px;margin:4px 0;display:flex;align-items:center;gap:10px;"><span style="font-size:18px;">🔥</span><div><div style="font-weight:700;color:#991b1b;">Outer Firewall</div><div style="font-size:11px;color:#991b1b;margin-top:1px;">Blocks unauthorized inbound · Req 1</div></div></div>
+        <div style="text-align:center;font-size:11px;color:#aaa;margin:3px 0;">↕</div>
+        <div style="background:#fef9c3;border:2px solid #fde68a;border-radius:8px;padding:8px 12px;margin:4px 0;"><div style="font-size:10px;font-weight:800;color:#854d0e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">🟡 DMZ — VLAN 20 (Connected)</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><span style="background:#fff;border:1px solid #fde68a;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;">🌐 Web/API Gateway</span><span style="background:#fff;border:1px solid #fde68a;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;">🔍 IDS / IPS</span></div></div>
+        <div style="text-align:center;font-size:11px;color:#aaa;margin:3px 0;">↕</div>
+        <div style="background:#fee2e2;border:2px solid #fca5a5;border-radius:8px;padding:8px 12px;margin:4px 0;display:flex;align-items:center;gap:10px;"><span style="font-size:18px;">🔥</span><div><div style="font-weight:700;color:#991b1b;">Inner Firewall</div><div style="font-size:11px;color:#991b1b;margin-top:1px;">Separates DMZ from CDE · Req 1</div></div></div>
+        <div style="text-align:center;font-size:11px;color:#aaa;margin:3px 0;">↕</div>
+        <div style="background:#dbeafe;border:2px solid #93c5fd;border-radius:8px;padding:10px 12px;margin:4px 0;"><div style="font-size:10px;font-weight:800;color:#1e40af;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">🔴 CDE CORE — VLAN 10 (In-Scope)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><div style="background:#fff;border:1px solid #bfdbfe;border-radius:7px;padding:7px 10px;"><div style="font-size:11px;font-weight:700;color:#1e40af;">💳 Auth &amp; Switching</div><div style="font-size:10.5px;color:#3b82f6;margin-top:2px;">Processes every PAN</div></div><div style="background:#fff;border:1px solid #bfdbfe;border-radius:7px;padding:7px 10px;"><div style="font-size:11px;font-weight:700;color:#1e40af;">🗄️ CHD Database</div><div style="font-size:10.5px;color:#3b82f6;margin-top:2px;">Encrypted at rest (AES-256)</div></div><div style="background:#fff;border:1px solid #bfdbfe;border-radius:7px;padding:7px 10px;"><div style="font-size:11px;font-weight:700;color:#1e40af;">🔑 Tokenization Server</div><div style="font-size:10.5px;color:#3b82f6;margin-top:2px;">PAN → Token</div></div><div style="background:#fff;border:1px solid #bfdbfe;border-radius:7px;padding:7px 10px;"><div style="font-size:11px;font-weight:700;color:#1e40af;">🔐 HSM</div><div style="font-size:10.5px;color:#3b82f6;margin-top:2px;">Key management · Req 3.7</div></div><div style="background:#fff;border:1px solid #bfdbfe;border-radius:7px;padding:7px 10px;grid-column:span 2;"><div style="font-size:11px;font-weight:700;color:#1e40af;">📋 Audit Log Server</div><div style="font-size:10.5px;color:#3b82f6;margin-top:2px;">12-month retention · Req 10</div></div></div></div>
+        <div style="text-align:center;font-size:11px;color:#aaa;margin:3px 0;">— — firewall + no CHD flow — —</div>
+        <div style="background:#f3f4f6;border:2px dashed #d1d5db;border-radius:8px;padding:8px 12px;margin:4px 0;"><div style="font-size:10px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">⚪ Corporate — VLAN 30 (Out of Scope)</div><div style="display:flex;gap:7px;flex-wrap:wrap;"><span style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:600;color:#6b7280;">🏢 HR</span><span style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:600;color:#6b7280;">📣 Marketing</span><span style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:600;color:#6b7280;">💼 Finance ERP</span></div></div>
+      </div>
+      <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:9px;padding:10px 13px;margin-top:12px;font-size:12px;color:#14532d;line-height:1.6;">📌 <strong>Submit:</strong> Labeled zones, VLANs, firewall layers, flow arrows, and a color legend (🔴 In-Scope · 🟡 Connected · ⚪ Out-of-Scope).</div>
+    </div>
+
+    <!-- D2: SCOPING SUMMARY -->
+    <div id="hw2" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 2</span>
+        <span style="font-size:14px;font-weight:800;color:var(--navy);">PCI Scoping Summary</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">Apply the 3-question test to every system to determine its scope.</p>
+      <div style="background:#eff6ff;border:2px solid #bfdbfe;border-radius:10px;padding:11px 14px;margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:8px;">🔍 3-Question Scoping Test</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#1e40af;">
+          <div style="display:flex;gap:9px;align-items:flex-start;"><span style="background:#1e40af;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;flex-shrink:0;">Q1</span><span>Does it <strong>store, process, or transmit</strong> CHD? → 🔴 In-Scope</span></div>
+          <div style="display:flex;gap:9px;align-items:flex-start;"><span style="background:#1e40af;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;flex-shrink:0;">Q2</span><span>Is it <strong>connected to</strong> a CHD system? → 🟡 Connected</span></div>
+          <div style="display:flex;gap:9px;align-items:flex-start;"><span style="background:#1e40af;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;flex-shrink:0;">Q3</span><span>Is it <strong>fully segmented</strong> with no CHD flow? → ⚪ Out-of-Scope</span></div>
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:11px;font-weight:800;color:#991b1b;text-transform:uppercase;letter-spacing:.5px;padding:5px 0;border-bottom:2px solid #fee2e2;margin-bottom:8px;">🔴 In-Scope</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#fff5f5;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#991b1b;">💳 Auth &amp; Switching System</div><div style="font-size:11px;color:#6b7280;margin-top:1px;">Processes every PAN · highest risk</div></div><span style="font-size:10px;font-weight:700;background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;flex-shrink:0;">Req 1,3,7,10</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#fff5f5;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#991b1b;">🗄️ CHD Database</div><div style="font-size:11px;color:#6b7280;margin-top:1px;">Stores PANs encrypted (AES-256)</div></div><span style="font-size:10px;font-weight:700;background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;flex-shrink:0;">Req 3</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#fff5f5;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#991b1b;">🔑 Tokenization Server</div><div style="font-size:11px;color:#6b7280;margin-top:1px;">Reads real PANs to generate tokens</div></div><span style="font-size:10px;font-weight:700;background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;flex-shrink:0;">Req 3.6</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#fff5f5;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#991b1b;">🔐 HSM</div><div style="font-size:11px;color:#6b7280;margin-top:1px;">Controls all encryption keys</div></div><span style="font-size:10px;font-weight:700;background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;flex-shrink:0;">Req 3.7</span></div>
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:11px;font-weight:800;color:#854d0e;text-transform:uppercase;letter-spacing:.5px;padding:5px 0;border-bottom:2px solid #fde68a;margin-bottom:8px;">🟡 Connected</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#854d0e;">📋 Audit Log Server</div><div style="font-size:11px;color:#6b7280;margin-top:1px;">12-month log retention required</div></div><span style="font-size:10px;font-weight:700;background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:10px;flex-shrink:0;">Req 10</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#854d0e;">🔍 IDS / IPS</div><div style="font-size:11px;color:#6b7280;margin-top:1px;">Monitors CDE traffic</div></div><span style="font-size:10px;font-weight:700;background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:10px;flex-shrink:0;">Req 11.5</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#854d0e;">🌐 DMZ Web Gateway</div><div style="font-size:11px;color:#6b7280;margin-top:1px;">Entry point for CHD traffic</div></div><span style="font-size:10px;font-weight:700;background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:10px;flex-shrink:0;">Req 1,4</span></div>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;padding:5px 0;border-bottom:2px solid #e5e7eb;margin-bottom:8px;">⚪ Out-of-Scope (Segmented)</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div><div style="font-size:12px;font-weight:700;color:#4b5563;">🏢 HR · 📣 Marketing · 💼 Finance ERP</div><div style="font-size:11px;color:#9ca3af;margin-top:1px;">No CHD · VLAN 30 · Firewall segmented</div></div><span style="font-size:10px;font-weight:700;background:#f3f4f6;color:#6b7280;padding:2px 8px;border-radius:10px;flex-shrink:0;">Segmented</span></div>
+        </div>
+      </div>
+      <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:9px;padding:10px 13px;font-size:12px;color:#14532d;line-height:1.6;">📌 <strong>Submit:</strong> Full table with scope verdict + one-sentence justification for each system. Note which PCI Requirement applies.</div>
+    </div>
+
+    <!-- D3: ROLES MATRIX -->
+    <div id="hw3" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 3</span>
+        <span style="font-size:14px;font-weight:800;color:var(--navy);">Roles &amp; Responsibility Matrix</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:12px;">Who owns each PCI obligation at Mastercard?</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="border:2px solid #dbeafe;border-radius:12px;overflow:hidden;"><div style="background:#1e40af;padding:10px 14px;display:flex;align-items:center;gap:9px;"><span style="font-size:18px;">🌐</span><div><div style="color:#fff;font-size:13px;font-weight:800;">Network Security Engineer</div><div style="color:rgba(255,255,255,.7);font-size:11px;">Owns: Req 1, 4, 11</div></div></div><div style="padding:10px 14px;background:#f0f6ff;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;"><div><div style="font-weight:700;color:#1e40af;margin-bottom:3px;">Daily</div><div style="color:#374151;line-height:1.65;">Monitor firewall logs · Update ACL rules · Check IDS alerts · Patch network devices</div></div><div><div style="font-weight:700;color:#1e40af;margin-bottom:3px;">Audit</div><div style="color:#374151;line-height:1.65;">Annual pen test · Quarterly segmentation test · Firewall rule review</div></div></div></div></div>
+        <div style="border:2px solid #ede9fe;border-radius:12px;overflow:hidden;"><div style="background:#7C3AED;padding:10px 14px;display:flex;align-items:center;gap:9px;"><span style="font-size:18px;">🔐</span><div><div style="color:#fff;font-size:13px;font-weight:800;">Crypto &amp; Tokenization Lead</div><div style="color:rgba(255,255,255,.7);font-size:11px;">Owns: Req 3, 4</div></div></div><div style="padding:10px 14px;background:#faf5ff;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;"><div><div style="font-weight:700;color:#7C3AED;margin-bottom:3px;">Daily</div><div style="color:#374151;line-height:1.65;">Monitor HSM · Check token vault · Manage TLS certs · Review key age</div></div><div><div style="font-weight:700;color:#7C3AED;margin-bottom:3px;">Audit</div><div style="color:#374151;line-height:1.65;">Annual key rotation · Key ceremony docs · Algorithm review (v4.0)</div></div></div></div></div>
+        <div style="border:2px solid #fed7aa;border-radius:12px;overflow:hidden;"><div style="background:#D97706;padding:10px 14px;display:flex;align-items:center;gap:9px;"><span style="font-size:18px;">📋</span><div><div style="color:#fff;font-size:13px;font-weight:800;">PCI Compliance Manager</div><div style="color:rgba(255,255,255,.7);font-size:11px;">Owns: Req 7, 9, 12</div></div></div><div style="padding:10px 14px;background:#fffbeb;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;"><div><div style="font-weight:700;color:#D97706;margin-bottom:3px;">Daily</div><div style="color:#374151;line-height:1.65;">Track findings · Collect evidence · Vendor risk reviews · SAQ/ROC docs</div></div><div><div style="font-weight:700;color:#D97706;margin-bottom:3px;">Audit</div><div style="color:#374151;line-height:1.65;">Annual QSA visit · Gap analysis · ROC production · Staff PCI training</div></div></div></div></div>
+        <div style="border:2px solid #fecaca;border-radius:12px;overflow:hidden;"><div style="background:#EB001B;padding:10px 14px;display:flex;align-items:center;gap:9px;"><span style="font-size:18px;">🚨</span><div><div style="color:#fff;font-size:13px;font-weight:800;">IR Coordinator</div><div style="color:rgba(255,255,255,.7);font-size:11px;">Owns: Req 10, 12</div></div></div><div style="padding:10px 14px;background:#fff5f5;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;"><div><div style="font-weight:700;color:#EB001B;margin-bottom:3px;">Daily</div><div style="color:#374151;line-height:1.65;">Review SIEM alerts · Keep IR runbooks current · Coordinate forensics retainer</div></div><div><div style="font-weight:700;color:#EB001B;margin-bottom:3px;">On Breach</div><div style="color:#374151;line-height:1.65;">Activate IR plan · Notify Mastercard/issuers/regulators · Post-incident report</div></div></div></div></div>
+      </div>
+      <div style="background:#f8fafc;border:2px solid #e5e7eb;border-radius:9px;padding:11px 13px;margin-top:12px;"><div style="font-size:12px;font-weight:800;color:var(--navy);margin-bottom:7px;">🔑 Key Abbreviations</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:11.5px;"><div><span style="font-weight:700;color:var(--red);">QSA</span> = Qualified Security Assessor</div><div><span style="font-weight:700;color:var(--red);">ROC</span> = Report on Compliance</div><div><span style="font-weight:700;color:var(--red);">SAQ</span> = Self-Assessment Questionnaire</div><div><span style="font-weight:700;color:var(--red);">HSM</span> = Hardware Security Module</div><div><span style="font-weight:700;color:var(--red);">IR</span> = Incident Response</div><div><span style="font-weight:700;color:var(--red);">SIEM</span> = Security Info &amp; Event Mgmt</div></div></div>
+      <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:9px;padding:10px 13px;margin-top:10px;font-size:12px;color:#14532d;line-height:1.6;">📌 <strong>Submit:</strong> Matrix with all 4 roles, 3+ responsibilities each, requirements owned, and an "Evidence Type" column.</div>
+    </div>
+
+    <!-- D4: CDE INVENTORY -->
+    <div id="hw4" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="background:#0D9488;color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">REFERENCE</span>
+        <span style="font-size:14px;font-weight:800;color:var(--navy);">CDE System Inventory</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:12px;">Every system in/connected to the CDE must be inventoried (Req 2 + Req 12.5).</p>
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:5px 0;border-bottom:2px solid #fee2e2;margin-bottom:8px;color:#991b1b;">🔴 Core CDE — In-Scope (VLAN 10)</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
+        <div class="inv-item"><div class="inv-icon">💳</div><div style="flex:1"><div class="inv-name">Authorization &amp; Switching System</div><div class="inv-desc">Routes every card transaction. Contains PAN during processing. <strong>Controls: Req 1,3,4,6,7,8,10,11</strong></div></div><div class="inv-scope-badge badge-in">IN SCOPE</div></div>
+        <div class="inv-item"><div class="inv-icon">🗄️</div><div style="flex:1"><div class="inv-name">CHD Database</div><div class="inv-desc">Stores PANs encrypted at rest (AES-256). Never stores CVV post-auth. <strong>Controls: Req 3.4, 3.5, 7</strong></div></div><div class="inv-scope-badge badge-in">IN SCOPE</div></div>
+        <div class="inv-item"><div class="inv-icon">🔑</div><div style="flex:1"><div class="inv-name">Tokenization Server</div><div class="inv-desc">Swaps real PAN for a random token. Token vault mapping is most sensitive asset. <strong>Controls: Req 3.6</strong></div></div><div class="inv-scope-badge badge-in">IN SCOPE</div></div>
+        <div class="inv-item"><div class="inv-icon">🔐</div><div style="flex:1"><div class="inv-name">Hardware Security Module (HSM)</div><div class="inv-desc">Generates, stores, rotates encryption keys. Keys never leave in plaintext. <strong>Controls: Req 3.7, 3.8</strong></div></div><div class="inv-scope-badge badge-in">IN SCOPE</div></div>
+        <div class="inv-item"><div class="inv-icon">🖥️</div><div style="flex:1"><div class="inv-name">Settlement &amp; Clearing Server</div><div class="inv-desc">End-of-day batch processing with CHD records. <strong>Controls: Req 3, 7, 10</strong></div></div><div class="inv-scope-badge badge-in">IN SCOPE</div></div>
+      </div>
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:5px 0;border-bottom:2px solid #fde68a;margin-bottom:8px;color:#854d0e;">🟡 Connected — Must Also Comply (VLAN 20 / DMZ)</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
+        <div class="inv-item"><div class="inv-icon">📋</div><div style="flex:1"><div class="inv-name">Audit &amp; SIEM Log Server</div><div class="inv-desc">Centralizes all CDE logs. 12-month retention, 3 months immediately accessible. <strong>Req 10</strong></div></div><div class="inv-scope-badge badge-con">CONNECTED</div></div>
+        <div class="inv-item"><div class="inv-icon">🔍</div><div style="flex:1"><div class="inv-name">IDS / IPS Cluster</div><div class="inv-desc">IDS = detects + alerts. IPS = detects + auto-blocks. Watches all CDE traffic. <strong>Req 11.5</strong></div></div><div class="inv-scope-badge badge-con">CONNECTED</div></div>
+        <div class="inv-item"><div class="inv-icon">🌐</div><div style="flex:1"><div class="inv-name">DMZ Web / API Gateway</div><div class="inv-desc">Terminates TLS from merchants, re-encrypts, forwards to CDE. <strong>Req 1.2, 4</strong></div></div><div class="inv-scope-badge badge-con">CONNECTED</div></div>
+        <div class="inv-item"><div class="inv-icon">🔥</div><div style="flex:1"><div class="inv-name">Firewall Cluster (Outer + Inner)</div><div class="inv-desc">Two-layer defense. Rules reviewed every 6 months. <strong>Req 1.3.2</strong></div></div><div class="inv-scope-badge badge-con">CONNECTED</div></div>
+      </div>
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:5px 0;border-bottom:2px solid #e5e7eb;margin-bottom:8px;color:#6b7280;">⚪ Out-of-Scope — Segmented (VLAN 30)</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
+        <div class="inv-item"><div class="inv-icon">🏢</div><div style="flex:1"><div class="inv-name">HR &amp; Payroll System</div><div class="inv-desc">Employee records. ACL blocks all CDE traffic. Verified annually per Req 11.4.</div></div><div class="inv-scope-badge badge-out">OUT OF SCOPE</div></div>
+        <div class="inv-item"><div class="inv-icon">📣</div><div style="flex:1"><div class="inv-name">Marketing Platform</div><div class="inv-desc">No payment data. Fully isolated on VLAN 30.</div></div><div class="inv-scope-badge badge-out">OUT OF SCOPE</div></div>
+        <div class="inv-item"><div class="inv-icon">💼</div><div style="flex:1"><div class="inv-name">Finance ERP</div><div class="inv-desc">Invoices only — no PANs or SAD.</div></div><div class="inv-scope-badge badge-out">OUT OF SCOPE</div></div>
+      </div>
+      <div style="background:#fffbeb;border:2px solid #fde68a;border-radius:9px;padding:10px 13px;font-size:12px;color:#78350f;line-height:1.6;">💡 Out-of-scope is only valid if segmentation is enforced by a firewall AND tested at least annually (Req 11.4).</div>
+    </div>
+
+    </div><!-- /scroll area -->
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">🔐 PCI DSS Intern Walkthrough <span class="brand-tag">WEEK 1</span></div>
+  <div class="top-right">
+    <button class="top-btn btn-purple" onclick="openReqPanel()">📋 Requirements</button>
+    <button class="top-btn btn-orange" onclick="openHwPanel()">📝 Homework</button>
+    <button class="top-btn btn-gold" onclick="openGloss()">📖 Glossary</button>
+    <div class="timer-badge">⏱ <span id="timerDisplay">0:00</span></div>
+    <div class="top-prog">
+      <span class="top-prog-label">Progress</span>
+      <div class="top-track"><div class="top-fill" id="topFill" style="width:0%"></div></div>
+      <span class="top-pct" id="topPct">0%</span>
+    </div>
+  </div>
+</div>
+<!-- STEPS BAR -->
+<div class="steps-bar">
+  <div class="step-item"><div class="step-dot active" id="sd0">1</div><div class="step-label active" id="sl0">Intro</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd1">2</div><div class="step-label" id="sl1">CHD</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd2">3</div><div class="step-label" id="sl2">Scoping</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd3">4</div><div class="step-label" id="sl3">Data Flow</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd4">5</div><div class="step-label" id="sl4">Segmentation</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd5">6</div><div class="step-label" id="sl5">Roles</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd6">7</div><div class="step-label" id="sl6">Quiz</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd7">8</div><div class="step-label" id="sl7">12 Reqs</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd8">🏆</div><div class="step-label" id="sl8">Done</div></div>
+</div>
+<div class="main">
+<!-- SCREEN 0: WELCOME -->
+<div class="screen active" id="screen0">
+  <div class="welcome-hero">
+    <div class="em">🎓</div>
+    <h1>Welcome to <span>Mastercard</span></h1>
+    <p>You just joined the PCI DSS Compliance Team as an intern. Your manager Sarah will guide you through 6 missions. Each one teaches a concept, then asks you to prove it. Hit the <strong>📖 Glossary</strong> button any time to look up an abbreviation.</p>
+    <div class="w-stats">
+      <div class="w-stat"><div class="num">6</div><div class="lbl">Missions</div></div>
+      <div class="w-stat"><div class="num">~30</div><div class="lbl">Minutes</div></div>
+      <div class="w-stat"><div class="num">14+</div><div class="lbl">Activities</div></div>
+      <div class="w-stat"><div class="num">20+</div><div class="lbl">Abbreviations</div></div>
+    </div>
+    <button class="btn btn-primary" style="font-size:15px;padding:13px 34px;" onclick="goScreen(1)">Start My First Day →</button>
+  </div>
+</div>
+<!-- SCREEN 1: CHD -->
+<div class="screen" id="screen1">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-red">💳</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 1 of 6 · ~5 min</div>
+        <div class="mission-title">What Is Cardholder Data?</div>
+        <div class="mission-time">Understanding CHD, PAN, SAD, and CVV</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah — Your Manager</div><div class="dialogue-text">"Welcome! First things first — everything we do here is about protecting one thing: <strong>Cardholder Data</strong>, or <span class="abbr-term">CHD<span class="abbr-tip">Cardholder Data — any information related to a payment card: PAN, name, expiry, service code.</span></span>. If you don't know exactly what that is, you can't protect it. Let me walk you through it."</div></div></div>
+      <div class="concept">
+        <div class="concept-title">📖 Core Concept — Cardholder Data (CHD)</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">💳</div><div class="ci-title"><span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number — the full card number (13–19 digits). The most sensitive piece of CHD.</span></span> — Primary Account Number</div><div class="ci-text">The full card number (e.g. 5412 7534 9821 0034). Most sensitive piece of data. Must be masked when displayed and encrypted when stored. Only the last 4 digits may be shown.</div></div>
+          <div class="concept-item"><div class="ci-icon">👤</div><div class="ci-title">Cardholder Name</div><div class="ci-text">The name printed on the card (e.g. CHARISMA IWUANYANWU). In scope when stored <em>alongside</em> the PAN. Alone, it has less sensitivity.</div></div>
+          <div class="concept-item"><div class="ci-icon">📅</div><div class="ci-title">Expiration Date</div><div class="ci-text">The "Valid Thru" date on the card. Also in scope when stored with the PAN. Helps verify a card is still active.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔢</div><div class="ci-title">Service Code</div><div class="ci-text">A 3-digit code encoded on the magnetic stripe that defines where and how a card can be used (e.g. chip-only, international, ATM). Also classified as CHD.</div></div>
+        </div>
+      </div>
+      <div class="concept">
+        <div class="concept-title">🔒 Sensitive Authentication Data (SAD) — Never Store After Auth</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔑</div><div class="ci-title"><span class="abbr-term">CVV<span class="abbr-tip">Card Verification Value — the 3-4 digit security code on a card. Also called CVC, CID. NEVER stored after a transaction is authorized.</span></span> / CVC / CID</div><div class="ci-text">The 3–4 digit code on the back (or front for Amex) of the card. Used to verify card-not-present transactions. <strong>Must never be stored after authorization — not even encrypted.</strong></div></div>
+          <div class="concept-item"><div class="ci-icon">📊</div><div class="ci-title">Full Magnetic Stripe Data</div><div class="ci-text">Contains all card data encoded on the magnetic stripe. Storing this enables card cloning. Strictly prohibited under <span class="abbr-term">PCI DSS<span class="abbr-tip">Payment Card Industry Data Security Standard — 12 security requirements all card-handling companies must follow.</span></span>.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔐</div><div class="ci-title">PIN / PIN Block</div><div class="ci-text">The personal identification number a cardholder enters at an ATM or terminal. Even the encrypted form (PIN Block) must be deleted after authorization.</div></div>
+          <div class="concept-item"><div class="ci-icon">💡</div><div class="ci-title">The Key Rule on SAD</div><div class="ci-text"><span class="abbr-term">SAD<span class="abbr-tip">Sensitive Authentication Data — CVV, PIN, full magnetic stripe. NEVER stored after auth, not even encrypted.</span></span> can be used during the authorization process, but once a transaction is approved or declined — it must be gone. No exceptions.</div></div>
+        </div>
+      </div>
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Did you know?</strong> If a hacker steals only the PAN and expiry date, they may be able to make purchases online. If they also get the CVV — that's enough to make fraudulent transactions on most websites. That's why CVV storage is strictly banned by <span class="abbr-term">PCI DSS<span class="abbr-tip">Payment Card Industry Data Security Standard — the global rulebook for card data security.</span></span>.</div></div>
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 1a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Which items count as Cardholder Data or SAD?</div>
+      <div class="activity-sub">Select ALL that apply. Green = correct CHD/SAD. Orange = you missed one. Red = not CHD.</div>
+      <div class="chd-grid" id="chdGrid">
+        <div class="chd-item" id="ci0" onclick="toggleChd(0)"><div class="ci">💳</div>Full Card Number (PAN)</div>
+        <div class="chd-item" id="ci1" onclick="toggleChd(1)"><div class="ci">💼</div>Employee Salary Data</div>
+        <div class="chd-item" id="ci2" onclick="toggleChd(2)"><div class="ci">🔢</div>CVV Code</div>
+        <div class="chd-item" id="ci3" onclick="toggleChd(3)"><div class="ci">📣</div>Ad Campaign Clicks</div>
+        <div class="chd-item" id="ci4" onclick="toggleChd(4)"><div class="ci">👤</div>Cardholder Name</div>
+        <div class="chd-item" id="ci5" onclick="toggleChd(5)"><div class="ci">📅</div>Card Expiry Date</div>
+        <div class="chd-item" id="ci6" onclick="toggleChd(6)"><div class="ci">🖥️</div>Server IP Address</div>
+        <div class="chd-item" id="ci7" onclick="toggleChd(7)"><div class="ci">🔑</div>PIN Block</div>
+        <div class="chd-item" id="ci8" onclick="toggleChd(8)"><div class="ci">📊</div>Magnetic Stripe Data</div>
+      </div>
+      <div class="feedback" id="chdFeedback"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="chdCheckBtn" onclick="checkChd()">✓ Check</button>
+        <button class="btn btn-success" id="chdNextA" style="display:none" onclick="showChdB()">Next Activity →</button>
+      </div>
+      <div id="chdBSection" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 1b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">True or False — SAD rules</div>
+        <div class="activity-sub">Click True or False for each statement about Sensitive Authentication Data.</div>
+        <div id="tfContainer"></div>
+        <div class="feedback" id="tfFeedback"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s1next" style="display:none" onclick="goScreen(2)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 2: SCOPING -->
+<div class="screen" id="screen2">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-blue">🗺️</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 2 of 6 · ~5 min</div>
+        <div class="mission-title">CDE Scoping — In or Out?</div>
+        <div class="mission-time">Understanding CDE, Scope, and Segmentation boundaries</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah — Your Manager</div><div class="dialogue-text">"Now that you know what <span class="abbr-term">CHD<span class="abbr-tip">Cardholder Data — PAN, cardholder name, expiry date, service code.</span></span> is, we need to figure out which systems in Mastercard actually <em>touch</em> it. That process is called <strong>scoping</strong>. We're defining the <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment — all systems, people, and processes that store, process, or transmit CHD.</span></span> — the Cardholder Data Environment. It's literally the boundary we draw around everything PCI DSS protects."</div></div></div>
+      <div class="concept">
+        <div class="concept-title">📖 Core Concept — CDE Scoping</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔐</div><div class="ci-title">IN Scope = CDE Systems</div><div class="ci-text">Any system that <strong>stores, processes, or transmits</strong> <span class="abbr-term">CHD<span class="abbr-tip">Cardholder Data — PAN, name, expiry, service code.</span></span>. Also includes any system <em>connected to</em> a CHD system that could impact its security. All 12 <span class="abbr-term">PCI DSS<span class="abbr-tip">Payment Card Industry Data Security Standard — global card security rules with 12 requirements.</span></span> requirements apply.</div></div>
+          <div class="concept-item"><div class="ci-icon">🚫</div><div class="ci-title">OUT of Scope</div><div class="ci-text">Systems with zero CHD access AND properly isolated from <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment — all in-scope systems.</span></span> systems via segmentation. No PCI DSS burden. The goal is to keep this list as large as possible.</div></div>
+          <div class="concept-item"><div class="ci-icon">🧱</div><div class="ci-title">Segmentation = The Wall</div><div class="ci-text">Network segmentation (firewalls, <span class="abbr-term">VLANs<span class="abbr-tip">Virtual Local Area Networks — logically separate networks on the same physical hardware.</span></span>, <span class="abbr-term">ACLs<span class="abbr-tip">Access Control Lists — rules that define which systems can communicate with which.</span></span>) separates the CDE from non-CDE systems. Without this, everything is in scope by default.</div></div>
+          <div class="concept-item"><div class="ci-icon">💡</div><div class="ci-title">Why Scoping Matters</div><div class="ci-text">The smaller your <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment.</span></span>, the fewer systems you have to audit and secure. A leaner scope means lower cost, fewer vulnerabilities, and faster audits with the <span class="abbr-term">QSA<span class="abbr-tip">Qualified Security Assessor — a certified auditor who verifies PCI DSS compliance on-site annually.</span></span>.</div></div>
+        </div>
+      </div>
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Real Talk:</strong> Mastercard handles billions of transactions. Without proper scoping, their entire IT estate — thousands of servers — could be considered in scope. Proper segmentation keeps the <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment.</span></span> to just the systems that actually need to be there, making compliance manageable.</div></div>
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 2a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Sort each system — CDE (In Scope) or Out of Scope?</div>
+      <div class="activity-sub">Drag each chip into the correct zone. Chips turn green when placed correctly.</div>
+      <div class="chip-bank" id="scopeBank"></div>
+      <div class="drop-zones">
+        <div class="drop-zone dz-in" ondragover="ev.preventDefault();this.classList.add('dz-over')" ondragleave="this.classList.remove('dz-over')" ondrop="dropScope(event,'in')" id="dz-in">
+          <div class="dz-title">🔐 IN SCOPE — CDE</div><div class="dz-items" id="di-in"></div>
+        </div>
+        <div class="drop-zone dz-out" ondragover="event.preventDefault();this.classList.add('dz-over')" ondragleave="this.classList.remove('dz-over')" ondrop="dropScope(event,'out')" id="dz-out">
+          <div class="dz-title">🚫 OUT OF SCOPE</div><div class="dz-items" id="di-out"></div>
+        </div>
+      </div>
+      <div class="feedback" id="scopeFb"></div>
+      <div id="scope2b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 2b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Match the abbreviation to its definition</div>
+        <div class="activity-sub">Click the correct definition for each abbreviation. Locked in once answered.</div>
+        <div id="matchContainer"></div>
+        <div class="feedback" id="matchFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s2next" style="display:none" onclick="goScreen(3)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 3: DATA FLOW -->
+<div class="screen" id="screen3">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-purple">🔄</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 3 of 6 · ~5 min</div>
+        <div class="mission-title">Follow the Transaction — Data Flow Mapping</div>
+        <div class="mission-time">Understanding Merchant, Acquirer, Issuer, TLS, Tokenization</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Great scoping work! Now I need you to understand <em>where</em> the card data actually travels. When someone taps their card at a store, that <span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number — the full card number.</span></span> makes a round trip in under 2 seconds. We need to map that journey so we know exactly where to put security controls."</div></div></div>
+      <div class="concept">
+        <div class="concept-title">📖 The 4-Stop Transaction Journey</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🏪</div><div class="ci-title">Stop 1 — Merchant</div><div class="ci-text">You tap your card. The terminal captures the <span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number — the card number.</span></span> and immediately encrypts it using <span class="abbr-term">TLS<span class="abbr-tip">Transport Layer Security — encryption protocol that protects data in transit. Replaced SSL.</span></span>. The raw PAN should never leave the terminal unencrypted.</div></div>
+          <div class="concept-item"><div class="ci-icon">🏦</div><div class="ci-title">Stop 2 — Acquirer</div><div class="ci-text">The merchant's bank (the <span class="abbr-term">Acquirer<span class="abbr-tip">Acquiring Bank — the merchant's bank that processes card transactions and forwards them to the card network.</span></span>) receives the encrypted transaction and forwards it to Mastercard's network over a secured channel.</div></div>
+          <div class="concept-item"><div class="ci-icon">💳</div><div class="ci-title">Stop 3 — Mastercard Network</div><div class="ci-text">Mastercard's switching system receives the request, <strong>tokenizes</strong> the PAN (swaps it for a random token), routes to the right bank, then returns the response. This is the core <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment.</span></span>.</div></div>
+          <div class="concept-item"><div class="ci-icon">🏧</div><div class="ci-title">Stop 4 — Issuer</div><div class="ci-text">Your bank (the <span class="abbr-term">Issuer<span class="abbr-tip">Issuing Bank — the bank that issued the card to the cardholder. Makes the final approve/decline decision.</span></span>) checks your balance, applies fraud rules, and sends back APPROVED or DECLINED. The response travels back the same route.</div></div>
+        </div>
+      </div>
+      <div class="concept">
+        <div class="concept-title">🔒 Security Controls Along the Journey</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔐</div><div class="ci-title"><span class="abbr-term">TLS<span class="abbr-tip">Transport Layer Security — encrypts data in transit. Must be v1.2 or higher under PCI DSS v4.0.</span></span> Encryption in Transit</div><div class="ci-text">All CHD moving between any two points must be encrypted using TLS 1.2 or higher. This prevents eavesdropping — even if someone intercepts the data, they can't read it.</div></div>
+          <div class="concept-item"><div class="ci-icon">🪙</div><div class="ci-title">Tokenization</div><div class="ci-text">Inside Mastercard's network, the real PAN is replaced with a random token. The token looks like a card number but has no value to an attacker. Only the token vault can map it back to the real PAN.</div></div>
+          <div class="concept-item"><div class="ci-icon">🛡️</div><div class="ci-title">Trust Zones</div><div class="ci-text">The network is divided into zones with different trust levels. The Mastercard core zone (where raw CHD exists briefly) has the strictest controls. External zones (merchant-facing) have more limited access.</div></div>
+          <div class="concept-item"><div class="ci-icon">📝</div><div class="ci-title">Audit Logging</div><div class="ci-text"><span class="abbr-term">PCI DSS<span class="abbr-tip">Payment Card Industry Data Security Standard.</span></span> Requirement 10 mandates that all access to CHD systems is logged. Every system interaction with the CDE must be recorded and retained for at least 12 months.</div></div>
+        </div>
+      </div>
+      <div class="fact-box"><div class="fact-icon">⚡</div><div class="fact-text"><strong>Speed fact:</strong> That entire 4-stop journey — Merchant → Acquirer → Mastercard → Issuer → back — happens in <strong>under 2 seconds</strong>. Mastercard processes over 5,000 transactions per second globally. Every single one follows this flow.</div></div>
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 3a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Build the transaction flow — click each stop in the correct order</div>
+      <div class="activity-sub">Click the 4 stages in the correct sequence to trace a card payment from start to finish.</div>
+      <div class="flow-stages" id="flowStages">
+        <div class="flow-stage" id="fs-issuer" onclick="addFlow('issuer','🏧 Issuer','2D6A4F')">🏧 Issuer</div>
+        <div class="flow-stage" id="fs-mastercard" onclick="addFlow('mastercard','💳 Mastercard','EB001B')">💳 Mastercard</div>
+        <div class="flow-stage" id="fs-merchant" onclick="addFlow('merchant','🏪 Merchant','1A3A5C')">🏪 Merchant</div>
+        <div class="flow-stage" id="fs-acquirer" onclick="addFlow('acquirer','🏦 Acquirer','1A3A5C')">🏦 Acquirer</div>
+      </div>
+      <div class="flow-path" id="flowPath"><span style="color:#aaa;font-size:13px;">Click the stages above in order...</span></div>
+      <div class="feedback" id="flowFb"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="resetFlow()">↺ Reset</button>
+        <button class="btn btn-success" id="flowNextA" style="display:none" onclick="showFlow2b()">Next Activity →</button>
+      </div>
+      <div id="flow2b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 3b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Label the security control</div>
+        <div class="activity-sub">For each description, select whether it describes TLS Encryption, Tokenization, or Audit Logging.</div>
+        <div id="labelContainer"></div>
+        <div class="feedback" id="labelFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s3next" style="display:none" onclick="goScreen(4)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 4: SEGMENTATION -->
+<div class="screen" id="screen4">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-orange">🧱</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 4 of 6 · ~5 min</div>
+        <div class="mission-title">Build the Walls — System Segmentation</div>
+        <div class="mission-time">Understanding VLANs, Firewalls, ACLs, DMZ, IDS/IPS</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"We've scoped the <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment — all systems in scope for PCI DSS.</span></span>. Now here's the real question: how do we <em>enforce</em> that boundary? If the HR server and the payment server are on the same network with no controls between them, an attacker who breaks into HR can just walk over to payments. We use <strong>segmentation</strong> to build the walls."</div></div></div>
+      <div class="concept">
+        <div class="concept-title">📖 Segmentation Tools — Your Toolkit</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔥</div><div class="ci-title">Firewalls</div><div class="ci-text">Hardware or software that filters network traffic based on rules. A firewall between the CDE and corporate network ensures only approved, specific traffic can pass through. Everything else is blocked.</div></div>
+          <div class="concept-item"><div class="ci-icon">🌐</div><div class="ci-title"><span class="abbr-term">VLANs<span class="abbr-tip">Virtual Local Area Networks — logically separate networks on the same physical hardware. HR traffic and payment traffic never mix even on the same switch.</span></span></div><div class="ci-text">Virtual Local Area Networks. Logically separate networks on the same physical hardware. Payment traffic and HR traffic ride on different VLANs — they never mix even if they share a switch.</div></div>
+          <div class="concept-item"><div class="ci-icon">🚦</div><div class="ci-title"><span class="abbr-term">ACLs<span class="abbr-tip">Access Control Lists — rules that specify which systems or users can communicate with which. Acts like a guest list for network traffic.</span></span></div><div class="ci-text">Access Control Lists. Specific rules like "Server A can talk to Server B on port 443 only." Acts like a guest list — if you're not on it, you don't get in. Stops lateral movement after a breach.</div></div>
+          <div class="concept-item"><div class="ci-icon">🏝️</div><div class="ci-title"><span class="abbr-term">DMZ<span class="abbr-tip">Demilitarized Zone — a network segment that sits between the public internet and the internal network, acting as a buffer for public-facing systems.</span></span> — Demilitarized Zone</div><div class="ci-text">A buffer network zone between the internet and the internal CDE. Public-facing systems (like web servers) sit in the DMZ. Even if they're compromised, the attacker still faces an inner firewall before reaching CHD.</div></div>
+          <div class="concept-item"><div class="ci-icon">👁️</div><div class="ci-title"><span class="abbr-term">IDS<span class="abbr-tip">Intrusion Detection System — monitors network traffic and alerts when suspicious activity is detected. Does not block, only alerts.</span></span> / <span class="abbr-term">IPS<span class="abbr-tip">Intrusion Prevention System — like IDS but also takes action to block detected threats automatically.</span></span></div><div class="ci-text">Intrusion Detection System / Intrusion Prevention System. IDS watches and alerts. IPS watches and acts. Both monitor for suspicious traffic patterns that may indicate an attack in progress.</div></div>
+          <div class="concept-item"><div class="ci-icon">💡</div><div class="ci-title">Why This Prevents Breaches from Spreading</div><div class="ci-text">Without segmentation, one compromised system can reach all others — called <strong>lateral movement</strong>. With segmentation, an attacker who breaks into HR hits a wall. The CDE stays protected even when the outer perimeter is breached.</div></div>
+        </div>
+      </div>
+      <div class="fact-box"><div class="fact-icon">🔍</div><div class="fact-text"><strong>Real example:</strong> In the famous Target breach (2013), attackers got in through an HVAC contractor's credentials. Because Target lacked proper segmentation, the attackers could move laterally from the vendor network to the <span class="abbr-term">POS<span class="abbr-tip">Point of Sale — the checkout terminal where a card transaction begins.</span></span> systems and steal 40 million card numbers. Proper <span class="abbr-term">VLAN<span class="abbr-tip">Virtual Local Area Network — logical network separation.</span></span> segmentation would have stopped them.</div></div>
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 4a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Which control stops this threat?</div>
+      <div class="activity-sub">Read each scenario and pick the correct segmentation control. Each scenario unlocks the next.</div>
+      <div id="segContainer"></div>
+      <div class="feedback" id="segAllFb"></div>
+      <div id="seg2b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 4b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Match the abbreviation to what it does</div>
+        <div class="activity-sub">Click the correct function for each network security tool.</div>
+        <div id="segMatchContainer"></div>
+        <div class="feedback" id="segMatchFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s4next" style="display:none" onclick="goScreen(5)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 5: ROLES -->
+<div class="screen" id="screen5">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-green">👥</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 5 of 6 · ~5 min</div>
+        <div class="mission-title">Meet Your Team — Roles & Responsibilities</div>
+        <div class="mission-time">Understanding the 4 PCI DSS roles and who owns what</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Last concept before your final quiz. PCI DSS compliance isn't a solo job — it takes a team with clearly defined roles. If everyone thinks someone else is responsible for something, nothing gets done and we fail our <span class="abbr-term">QSA<span class="abbr-tip">Qualified Security Assessor — the certified external auditor who conducts annual PCI DSS compliance assessments.</span></span> audit. Let me introduce your four key teammates."</div></div></div>
+      <div class="concept">
+        <div class="concept-title">👥 The 4-Person PCI DSS Core Team</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🌐</div><div class="ci-title" style="color:#b91c1c">Network Security Engineer</div><div class="ci-text">Owns all segmentation controls — firewalls, <span class="abbr-term">VLANs<span class="abbr-tip">Virtual Local Area Networks — logical network separation.</span></span>, <span class="abbr-term">ACLs<span class="abbr-tip">Access Control Lists — traffic filtering rules.</span></span>, and <span class="abbr-term">IDS/IPS<span class="abbr-tip">Intrusion Detection/Prevention Systems — monitors and responds to suspicious network activity.</span></span>. Prevents lateral movement and ensures the <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment.</span></span> is always isolated. The <strong>"wall builder."</strong></div></div>
+          <div class="concept-item"><div class="ci-icon">🔐</div><div class="ci-title" style="color:#7c3aed">Cryptography &amp; Tokenization Lead</div><div class="ci-text">Manages the complete lifecycle of encryption keys — generation, distribution, rotation, and retirement. Oversees the tokenization platform that replaces <span class="abbr-term">PANs<span class="abbr-tip">Primary Account Numbers — card numbers.</span></span> with tokens. Ensures TLS is configured correctly everywhere. The <strong>"locksmith."</strong></div></div>
+          <div class="concept-item"><div class="ci-icon">📋</div><div class="ci-title" style="color:#1e40af">PCI Compliance Manager</div><div class="ci-text">Owns the entire <span class="abbr-term">PCI DSS<span class="abbr-tip">Payment Card Industry Data Security Standard.</span></span> program. Runs gap analyses (finding where controls are missing), coordinates with the <span class="abbr-term">QSA<span class="abbr-tip">Qualified Security Assessor — certified auditor who signs off on the annual ROC.</span></span>, produces the <span class="abbr-term">ROC<span class="abbr-tip">Report on Compliance — the official document produced after a PCI DSS assessment confirming compliance status.</span></span>, and keeps scoping docs up to date. The <strong>"rulebook keeper."</strong></div></div>
+          <div class="concept-item"><div class="ci-icon">🚨</div><div class="ci-title" style="color:#16a34a">Incident Response Coordinator</div><div class="ci-text">Writes and maintains the <span class="abbr-term">IR<span class="abbr-tip">Incident Response — the plan and process for detecting, containing, and recovering from a security breach.</span></span> plan for CHD breaches. Runs drills, manages escalation paths, coordinates with external forensics, and ensures <span class="abbr-term">PCI DSS<span class="abbr-tip">Payment Card Industry Data Security Standard.</span></span> breach notification obligations are met. The <strong>"fire chief."</strong></div></div>
+        </div>
+      </div>
+      <div class="fact-box"><div class="fact-icon">📋</div><div class="fact-text"><strong>What is a QSA?</strong> A <span class="abbr-term">QSA<span class="abbr-tip">Qualified Security Assessor — a company certified by the PCI Security Standards Council to perform official PCI DSS compliance assessments.</span></span> (Qualified Security Assessor) is a company certified by the <span class="abbr-term">PCI SSC<span class="abbr-tip">PCI Security Standards Council — the governing body that writes and maintains PCI DSS standards.</span></span> to conduct official PCI DSS audits. They visit on-site annually, review all controls, interview staff, and produce the <span class="abbr-term">ROC<span class="abbr-tip">Report on Compliance — the formal audit outcome document.</span></span>. Failing the assessment means losing the ability to process card payments.</div></div>
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 5a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Who handles it? Assign each situation to the right role.</div>
+      <div class="activity-sub">4 real situations just came in. Each one unlocks the next.</div>
+      <div id="roleContainer"></div>
+      <div id="role2b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 5b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Complete the abbreviation</div>
+        <div class="activity-sub">Select the correct full form for each abbreviation used in this mission.</div>
+        <div id="abbrContainer"></div>
+        <div class="feedback" id="abbrFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s5next" style="display:none" onclick="goScreen(6)">Final Quiz →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 6: QUIZ -->
+<div class="screen" id="screen6">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-gold">📝</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 6 of 6 · ~5 min</div>
+        <div class="mission-title">Final Knowledge Quiz</div>
+        <div class="mission-time">10 questions covering all 5 missions</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Last one! This quiz covers everything from today. Take your time — you can still open the <strong>📖 Glossary</strong> button at the top if you need to check an abbreviation. Good luck!"</div></div></div>
+      <div id="quizMain">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+          <span id="qLabel" style="font-size:12px;color:var(--gray);font-weight:700;">Question 1 of 10</span>
+          <div style="flex:1;height:7px;background:#e5e7eb;border-radius:6px;overflow:hidden;"><div id="qBar" style="height:100%;background:var(--red);border-radius:6px;width:10%;transition:width .4s;"></div></div>
+          <span id="qScore" style="font-size:13px;font-weight:700;color:var(--navy);">Score: 0</span>
+        </div>
+        <div class="q-card">
+          <div class="q-num" id="qNum">QUESTION 1</div>
+          <div class="q-text" id="qText"></div>
+          <div class="options" id="qOptions"></div>
+          <div class="feedback" id="qFb"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" id="qNext" style="display:none" onclick="nextQ()">Next →</button></div>
+      </div>
+      <div id="quizDone" style="display:none">
+        <div class="complete-wrap">
+          <div class="badge-circle"><div class="badge-icon">🏅</div></div>
+          <h2 style="font-size:24px;font-weight:900;color:var(--navy);margin-bottom:8px;" id="qDoneTitle">Week 1 Complete!</h2>
+          <p style="font-size:14px;color:var(--gray);margin-bottom:24px;" id="qDoneSub">You finished the walkthrough.</p>
+          <div class="score-grid">
+            <div class="score-item"><div class="score-num" id="qFinalScore">0/10</div><div class="score-lbl">Quiz Score</div></div>
+            <div class="score-item"><div class="score-num" id="qFinalTime">—</div><div class="score-lbl">Total Time</div></div>
+            <div class="score-item"><div class="score-num" id="qFinalPct">0%</div><div class="score-lbl">Accuracy</div></div>
+          </div>
+          <div class="summary-list">
+            <h3>📚 5 Things You Learned Today</h3>
+            <div class="sum-row"><div class="sum-icon">💳</div><div><strong>CHD</strong> = PAN, cardholder name, expiry, service code. <strong>SAD</strong> (CVV, PIN, magnetic stripe) must NEVER be stored after authorization.</div></div>
+            <div class="sum-row"><div class="sum-icon">🗺️</div><div>The <strong>CDE</strong> is the boundary around all systems that touch CHD. Systems outside that boundary — if properly segmented — have zero PCI DSS burden.</div></div>
+            <div class="sum-row"><div class="sum-icon">🔄</div><div>Every transaction flows: Merchant → Acquirer → Mastercard → Issuer. <strong>TLS</strong> encrypts it in transit. <strong>Tokenization</strong> disguises the PAN inside the network.</div></div>
+            <div class="sum-row"><div class="sum-icon">🧱</div><div><strong>Firewalls, VLANs, ACLs,</strong> and a <strong>DMZ</strong> build the walls between CDE and non-CDE. Without them, a breach anywhere becomes a breach everywhere.</div></div>
+            <div class="sum-row"><div class="sum-icon">👥</div><div>Four roles own PCI DSS: <strong>Network Security Engineer</strong> (walls), <strong>Crypto Lead</strong> (keys), <strong>Compliance Manager</strong> (audit/ROC/QSA), <strong>IR Coordinator</strong> (breach response).</div></div>
+          </div>
+          <button class="btn btn-primary" onclick="goScreen(7)" style="font-size:15px;padding:13px 34px;margin-right:10px;">Next: 12 Requirements →</button>
+          <button class="btn btn-ghost" onclick="openGloss()">📖 Glossary</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 7: 12 PCI DSS REQUIREMENTS -->
+<div class="screen" id="screen7">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-gold">📋</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Bonus Mission · ~5 min</div>
+        <div class="mission-title">The 12 PCI DSS Requirements</div>
+        <div class="mission-time">All 6 Goals and 12 Requirements explained simply</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Before I sign off your Week 1, there's one more thing you need to know. Everything we've covered — the CDE, scoping, segmentation, roles — it all maps back to <span class='abbr-term'>PCI DSS<span class='abbr-tip'>Payment Card Industry Data Security Standard — 12 security requirements all card-handling orgs must follow.</span></span>'s 12 Requirements. Think of them as the 12 commandments of card security. Let me walk you through all of them."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">🗂️ The 6 Goals + 12 Requirements</div>
+        <div id="reqAccordion"></div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Memory trick:</strong> Group them as 2-2-2-3-2-1. Goals 1–5 each have 2 requirements, Goal 4 (Access Control) has 3, and Goal 6 has 1. Or just remember: <strong>Network → Data → Malware → Access → Monitor → Policy.</strong></div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 7a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Match each requirement number to what it covers</div>
+      <div class="activity-sub">Select the correct description for each requirement number.</div>
+      <div id="req12Container"></div>
+      <div class="feedback" id="req12Fb"></div>
+      <div id="req12b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 7b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Which Goal does it belong to?</div>
+        <div class="activity-sub">For each scenario, pick which PCI DSS Goal it falls under.</div>
+        <div id="goalMatchContainer"></div>
+        <div class="feedback" id="goalMatchFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s7next" style="display:none" onclick="goScreen(8)">🏆 See Final Results →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div></div>
+</div>
+
+<script>
+// ── GLOSSARY DATA ──────────────────────────────────────────────────────────
+const GLOSSARY=[
+{a:"PCI DSS",f:"Payment Card Industry Data Security Standard",d:"A set of 12 security requirements that any company storing, processing, or transmitting payment card data must follow. Maintained by the PCI Security Standards Council.",e:"Example: Mastercard must comply with all 12 PCI DSS requirements to operate its network."},
+{a:"CHD",f:"Cardholder Data",d:"Any information related to a payment card: the PAN, cardholder name, expiry date, and service code. The core asset PCI DSS protects.",e:"Example: The 16-digit number on your Visa card is CHD."},
+{a:"PAN",f:"Primary Account Number",d:"The full card number (typically 13–19 digits). The most sensitive piece of cardholder data. Must be masked when displayed and encrypted when stored.",e:"Example: 5412 7534 9821 0034 is a PAN."},
+{a:"SAD",f:"Sensitive Authentication Data",d:"Security-related data used to authenticate cardholders — CVV/CVC, PIN blocks, and full magnetic stripe data. Must NEVER be stored after authorization, not even encrypted.",e:"Example: The 3-digit CVV on the back of your card is SAD."},
+{a:"CVV",f:"Card Verification Value",d:"The 3–4 digit security code printed on a payment card. Also called CVC (Mastercard), CID (Amex). Used to verify card-not-present transactions. Cannot be stored post-authorization.",e:"Example: The '123' on the back of your card is the CVV."},
+{a:"CDE",f:"Cardholder Data Environment",d:"The network, people, processes, and technology that store, process, or transmit CHD — or that could impact the security of those systems. Everything inside the CDE must comply with PCI DSS.",e:"Example: Mastercard's authorization servers are in the CDE. The HR system is not."},
+{a:"QSA",f:"Qualified Security Assessor",d:"A company certified by the PCI Security Standards Council to conduct official PCI DSS compliance assessments. They visit on-site, test controls, interview staff, and produce the Report on Compliance.",e:"Example: A QSA visits Mastercard annually to verify all 12 PCI DSS requirements are met."},
+{a:"ROC",f:"Report on Compliance",d:"The formal document produced after a successful PCI DSS assessment by a QSA. It confirms that an organization meets all applicable PCI DSS requirements.",e:"Example: Mastercard's ROC is filed annually to confirm their CDE is compliant."},
+{a:"SAQ",f:"Self-Assessment Questionnaire",d:"A shorter compliance validation tool for organizations that don't require a full QSA audit. Different SAQ types apply based on how a company processes card payments.",e:"Example: A small online store might complete an SAQ-A instead of a full ROC."},
+{a:"TLS",f:"Transport Layer Security",d:"The encryption protocol that protects data in transit. PCI DSS v4.0 requires TLS 1.2 as the minimum. Replaced SSL (which is now prohibited).",e:"Example: TLS encrypts the PAN as it travels from the merchant to Mastercard."},
+{a:"SSL",f:"Secure Sockets Layer",d:"The predecessor to TLS. Now considered insecure and prohibited by PCI DSS. Any system still using SSL is non-compliant.",e:"Example: You must disable SSL and use TLS 1.2+ on all systems in the CDE."},
+{a:"VLAN",f:"Virtual Local Area Network",d:"A logically separate network segment created on shared physical hardware. Allows HR traffic and payment traffic to be isolated even if they use the same physical switches.",e:"Example: The CDE is on VLAN 10, HR is on VLAN 20 — they cannot communicate directly."},
+{a:"ACL",f:"Access Control List",d:"A set of rules that specify which systems, users, or ports are permitted to communicate with which. Acts as a granular traffic filter to prevent unauthorized access.",e:"Example: An ACL allows only the API gateway (port 443) to reach the token vault — all other traffic is blocked."},
+{a:"DMZ",f:"Demilitarized Zone",d:"A network buffer zone between the public internet and the internal network. Public-facing systems sit in the DMZ, protected by an outer firewall, and face an inner firewall before reaching the CDE.",e:"Example: Mastercard's web portal sits in the DMZ — breaching it still leaves an inner firewall before the payment systems."},
+{a:"IDS",f:"Intrusion Detection System",d:"A system that monitors network traffic for suspicious activity and generates alerts. It detects but does not actively block threats.",e:"Example: An IDS alerts the security team when it sees unusual port scanning near the CDE."},
+{a:"IPS",f:"Intrusion Prevention System",d:"Like an IDS but also takes automatic action to block detected threats in real time. Adds active response capability to detection.",e:"Example: An IPS automatically drops packets from an IP address attempting a SQL injection attack."},
+{a:"IR",f:"Incident Response",d:"The organized approach to detecting, containing, and recovering from a security breach. PCI DSS Requirement 12.10 mandates a documented IR plan for CHD incidents.",e:"Example: Mastercard's IR plan specifies who to call, what to isolate, and how to notify card brands within 72 hours of a breach."},
+{a:"POS",f:"Point of Sale",d:"The checkout terminal where a cardholder initiates a payment transaction by swiping, inserting, or tapping their card.",e:"Example: The card reader at a grocery store checkout is a POS terminal."},
+{a:"API",f:"Application Programming Interface",d:"A set of defined rules that allow different software systems to communicate. In the CDE context, APIs connect Mastercard's network to issuer and acquirer banks.",e:"Example: An acquirer's API sends encrypted transaction requests to Mastercard's switching system."},
+{a:"PCI SSC",f:"PCI Security Standards Council",d:"The governing body that writes, maintains, and publishes the PCI DSS standards. Founded by Visa, Mastercard, Amex, Discover, and JCB.",e:"Example: The PCI SSC published PCI DSS v4.0 in March 2022 with a deadline of March 2025 for full adoption."},
+{a:"HSM",f:"Hardware Security Module",d:"A physical computing device that safeguards and manages cryptographic keys. Provides tamper-resistant key storage required by PCI DSS for key management.",e:"Example: Mastercard stores its master encryption keys in HSMs — dedicated hardware that physically destroys itself if tampered with."},
+{a:"P2PE",f:"Point-to-Point Encryption",d:"A standard where cardholder data is encrypted from the moment a card is swiped/tapped until it reaches a secure decryption environment, reducing PCI DSS scope at the merchant.",e:"Example: A P2PE-certified terminal encrypts the PAN before it even reaches the merchant's system."},
+];
+
+function buildGlossary(){
+  const list=document.getElementById('glossList');
+  list.innerHTML=GLOSSARY.map(g=>`
+    <div class="gloss-item" data-search="${g.a.toLowerCase()} ${g.f.toLowerCase()} ${g.d.toLowerCase()}">
+      <div class="gloss-abbr">${g.a}</div>
+      <div class="gloss-full">${g.f}</div>
+      <div class="gloss-def">${g.d}</div>
+      <div class="gloss-example">${g.e}</div>
+    </div>`).join('');
+}
+function openGloss(){document.getElementById('glossOverlay').classList.add('open');document.getElementById('glossPanel').classList.add('open');}
+function closeGloss(){document.getElementById('glossOverlay').classList.remove('open');document.getElementById('glossPanel').classList.remove('open');}
+function filterGloss(v){
+  document.querySelectorAll('.gloss-item').forEach(el=>{
+    el.style.display=el.dataset.search.includes(v.toLowerCase())?'':'none';
+  });
+}
+
+// ── TIMER ──────────────────────────────────────────────────────────────────
+let timerStart=Date.now();
+let timerInt=setInterval(()=>{
+  const s=Math.floor((Date.now()-timerStart)/1000);
+  document.getElementById('timerDisplay').textContent=Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;
+},1000);
+function getTime(){const s=Math.floor((Date.now()-timerStart)/1000);return Math.floor(s/60)+'m '+(s%60)+'s';}
+
+// ── NAVIGATION ──────────────────────────────────────────────────────────────
+let currentScreen=0;
+function goScreen(n){
+  document.getElementById('screen'+currentScreen).classList.remove('active');
+  document.getElementById('screen'+n).classList.add('active');
+  currentScreen=n;
+  for(let i=0;i<9;i++){
+    const d=document.getElementById('sd'+i),l=document.getElementById('sl'+i);
+    if(!d)continue;
+    d.classList.remove('active','done');l.classList.remove('active','done');
+    if(i<n){d.classList.add('done');d.textContent='✓';l.classList.add('done');}
+    else if(i===n){d.classList.add('active');l.classList.add('active');}
+  }
+  const pct=Math.round(n/8*100);
+  document.getElementById('topFill').style.width=pct+'%';
+  document.getElementById('topPct').textContent=pct+'%';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── ACTIVITY 1a: CHD PICKER ─────────────────────────────────────────────────
+const CHD_CORRECT=new Set([0,2,4,5,7,8]);
+let chdSelected=new Set(),chdChecked=false;
+function toggleChd(i){if(chdChecked)return;chdSelected.has(i)?chdSelected.delete(i):chdSelected.add(i);document.getElementById('ci'+i).classList.toggle('selected',chdSelected.has(i));}
+function checkChd(){
+  if(chdChecked)return;chdChecked=true;let ok=true;
+  for(let i=0;i<9;i++){
+    const el=document.getElementById('ci'+i);el.style.cursor='default';
+    const should=CHD_CORRECT.has(i),did=chdSelected.has(i);
+    if(should&&did)el.className='chd-item correct';
+    else if(!should&&did){el.className='chd-item wrong';ok=false;}
+    else if(should&&!did){el.className='chd-item missed';ok=false;}
+  }
+  const fb=document.getElementById('chdFeedback');fb.classList.add('show');
+  if(ok){fb.className='feedback show good';fb.innerHTML='<strong>✓ Perfect!</strong> CHD = PAN, Cardholder Name, Expiry, Service Code. SAD = CVV, PIN Block, Magnetic Stripe. Salary, IP addresses, and campaign data are NOT CHD.';document.getElementById('chdNextA').style.display='inline-flex';}
+  else{fb.className='feedback show info';fb.innerHTML='<strong>Almost there.</strong> Green = correct CHD/SAD. Red = wrongly selected. Orange = you missed it. Remember: SAD includes CVV, PIN Block, and Magnetic Stripe Data.';document.getElementById('chdCheckBtn').textContent='Got it — Continue';document.getElementById('chdCheckBtn').onclick=()=>document.getElementById('chdNextA').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 1b: TRUE/FALSE ─────────────────────────────────────────────────
+const TF_DATA=[
+  {q:"CVV codes must be stored encrypted in the CDE after a transaction is authorized.",ans:false,exp:"FALSE — CVV (and all SAD) must be completely deleted after authorization. Storing them is strictly prohibited, even in encrypted form."},
+  {q:"The PAN is the most sensitive piece of Cardholder Data and must be masked when displayed to users.",ans:true,exp:"TRUE — PCI DSS requires that when a PAN is displayed (e.g. on a receipt), only the first 6 and last 4 digits may be shown. The rest must be masked."},
+  {q:"A cardholder's name stored without any card number is automatically in scope for PCI DSS.",ans:false,exp:"FALSE — The cardholder name on its own is not classified as CHD unless stored alongside the PAN. Context matters for scoping decisions."},
+];
+let tfDone=0;
+function showChdB(){
+  document.getElementById('chdBSection').style.display='block';
+  const c=document.getElementById('tfContainer');c.innerHTML='';
+  TF_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div class="tf-question" id="tfq${i}"><div class="tf-text">${item.q}</div><div class="tf-btns"><button class="tf-btn" onclick="checkTF(${i},true)">✓ True</button><button class="tf-btn" onclick="checkTF(${i},false)">✗ False</button></div><div class="feedback" id="tff${i}"></div></div>`;
+  });
+}
+function checkTF(i,ans){
+  const item=TF_DATA[i];
+  const btns=document.querySelectorAll(`#tfq${i} .tf-btn`);
+  btns.forEach(b=>b.style.pointerEvents='none');
+  btns[ans?0:1].className='tf-btn '+(ans===item.ans?'correct':'wrong');
+  if(ans!==item.ans)btns[item.ans?0:1].className='tf-btn correct';
+  const fb=document.getElementById('tff'+i);fb.className='feedback show '+(ans===item.ans?'good':'info');
+  fb.innerHTML=(ans===item.ans?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  tfDone++;if(tfDone===TF_DATA.length){document.getElementById('s1next').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 2a: SCOPE DRAG & DROP ─────────────────────────────────────────
+const SCOPE_DATA=[
+  {id:'sa',text:'Authorization & Switching',scope:'in',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'sb',text:'Tokenization Services',scope:'in',bg:'#ede9fe',tc:'#6d28d9'},
+  {id:'sc',text:'Cryptographic Key Store',scope:'in',bg:'#ede9fe',tc:'#6d28d9'},
+  {id:'sd2',text:'Issuer/Acquirer APIs',scope:'in',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'se',text:'HR & Payroll Systems',scope:'out',bg:'#f3f4f6',tc:'#4b5563'},
+  {id:'sf',text:'Marketing Platform',scope:'out',bg:'#f3f4f6',tc:'#4b5563'},
+  {id:'sg',text:'Analytics & BI Tools',scope:'out',bg:'#f3f4f6',tc:'#4b5563'},
+  {id:'sh',text:'Corporate Email',scope:'out',bg:'#f3f4f6',tc:'#4b5563'},
+];
+let scopeCorrect=0,dragItem=null;
+function buildScope(){
+  const b=document.getElementById('scopeBank');b.innerHTML='';scopeCorrect=0;
+  document.getElementById('di-in').innerHTML='';document.getElementById('di-out').innerHTML='';
+  SCOPE_DATA.sort(()=>Math.random()-.5).forEach(item=>{
+    const el=document.createElement('div');el.className='chip';el.id='chip-'+item.id;
+    el.textContent=item.text;el.draggable=true;el.style.background=item.bg;el.style.color=item.tc;el.style.borderColor=item.bg;el.dataset.scope=item.scope;
+    el.addEventListener('dragstart',e=>{dragItem=item;el.classList.add('dragging');e.dataTransfer.setData('text',item.id);});
+    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+    b.appendChild(el);
+  });
+}
+function dropScope(e,zone){
+  e.preventDefault();document.querySelectorAll('.drop-zone').forEach(z=>z.classList.remove('dz-over'));
+  if(!dragItem)return;const item=dragItem;dragItem=null;
+  const el=document.getElementById('chip-'+item.id);if(!el||el.classList.contains('chip-correct'))return;
+  if(zone===item.scope){
+    el.classList.add('chip-correct');el.draggable=false;document.getElementById('di-'+zone).appendChild(el);
+    scopeCorrect++;
+    if(scopeCorrect===SCOPE_DATA.length){
+      const fb=document.getElementById('scopeFb');fb.className='feedback show good';
+      fb.innerHTML='<strong>✓ All sorted!</strong> The 4 CDE systems are Authorization/Switching, Tokenization, Cryptographic Services, and APIs. HR, Marketing, Analytics, and Email are out of scope when properly segmented.';
+      document.getElementById('scope2b').style.display='block';buildMatch();
+    }
+  }else{el.classList.add('chip-wrong');setTimeout(()=>el.classList.remove('chip-wrong'),400);}
+}
+
+// ── ACTIVITY 2b: MATCH ABBREVIATIONS ───────────────────────────────────────
+const MATCH_DATA=[
+  {abbr:'CDE',opts:['All company computers','Systems that store, process or transmit CHD','The PCI DSS rulebook','The encryption key store'],ans:1},
+  {abbr:'QSA',opts:['A firewall vendor','A certified external PCI DSS auditor','The head of IT security','A type of encryption'],ans:1},
+  {abbr:'VLAN',opts:['A type of firewall','An encrypted tunnel','A logically separated network segment','A cardholder database'],ans:2},
+];
+let matchDone=0;
+function buildMatch(){
+  const c=document.getElementById('matchContainer');c.innerHTML='';
+  MATCH_DATA.forEach((item,i)=>{
+    const shuffled=[...item.opts];
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:10px;">What does <span style="color:var(--red)">${item.abbr}</span> stand for / mean?</div>
+      <div class="match-options" id="mo${i}">${shuffled.map((o,j)=>`<div class="match-opt" onclick="checkMatch(${i},${j},'${o.replace(/'/g,"\\'")}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="mf${i}"></div>
+    </div>`;
+  });
+}
+function checkMatch(i,j,chosen){
+  const item=MATCH_DATA[i];const correct=chosen===item.opts[item.ans];
+  document.querySelectorAll(`#mo${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#mo${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#mo${i} .match-opt`)[item.ans].className='match-opt correct';
+  const fb=document.getElementById('mf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?`<strong>✓ Correct!</strong>`:`<strong>Not quite.</strong> ${item.abbr} = "${item.opts[item.ans]}"`;
+  matchDone++;if(matchDone===MATCH_DATA.length){
+    document.getElementById('matchFb').className='feedback show good';
+    document.getElementById('matchFb').innerHTML='<strong>✓ Matching complete!</strong> You know your core abbreviations. Hit Next Mission to continue.';
+    document.getElementById('s2next').style.display='inline-flex';
+  }
+}
+
+// ── ACTIVITY 3a: FLOW BUILDER ───────────────────────────────────────────────
+const FLOW_ORDER=['merchant','acquirer','mastercard','issuer'];
+const FLOW_COLORS={merchant:'1A3A5C',acquirer:'1A3A5C',mastercard:'EB001B',issuer:'2D6A4F'};
+const FLOW_LABELS={merchant:'🏪 Merchant',acquirer:'🏦 Acquirer',mastercard:'💳 Mastercard',issuer:'🏧 Issuer'};
+let flowPath=[],flowDone=false;
+function addFlow(id,label,color){
+  if(flowDone)return;
+  if(id!==FLOW_ORDER[flowPath.length]){
+    const fb=document.getElementById('flowFb');fb.className='feedback show bad';
+    fb.innerHTML='Not quite — think about who sends to whom. The merchant starts the transaction and sends to their own bank first.';
+    setTimeout(()=>fb.classList.remove('show'),2000);return;
+  }
+  flowPath.push(id);document.getElementById('fs-'+id).classList.add(id==='mastercard'?'mc':'lit');
+  const path=document.getElementById('flowPath');path.innerHTML='';
+  flowPath.forEach((fid,i)=>{
+    const n=document.createElement('div');n.className='fp-node';n.style.background='#'+FLOW_COLORS[fid];n.textContent=FLOW_LABELS[fid];path.appendChild(n);
+    if(i<flowPath.length-1){const a=document.createElement('div');a.className='fp-arrow';a.textContent='→';path.appendChild(a);}
+  });
+  if(flowPath.length===4){
+    flowDone=true;const fb=document.getElementById('flowFb');fb.className='feedback show good';
+    fb.innerHTML='<strong>✓ Correct!</strong> Merchant → Acquirer → Mastercard → Issuer. The Issuer makes the final approve/decline and the response travels back the same way in under 2 seconds.';
+    document.getElementById('flowNextA').style.display='inline-flex';
+  }
+}
+function resetFlow(){flowPath=[];flowDone=false;Object.keys(FLOW_LABELS).forEach(id=>{const el=document.getElementById('fs-'+id);if(el)el.classList.remove('lit','mc');});document.getElementById('flowPath').innerHTML='<span style="color:#aaa;font-size:13px;">Click the stages above in order...</span>';document.getElementById('flowFb').classList.remove('show');document.getElementById('flowNextA').style.display='none';}
+function showFlow2b(){document.getElementById('flow2b').style.display='block';buildLabelActivity();}
+const LABEL_DATA=[
+  {desc:'All CHD moving between any two points in the network is scrambled so that even if intercepted, it cannot be read without the decryption key.',ans:'TLS Encryption',opts:['TLS Encryption','Tokenization','Audit Logging']},
+  {desc:'The real PAN is replaced with a random surrogate value inside the network. The surrogate looks like a card number but has no value to an attacker.',ans:'Tokenization',opts:['TLS Encryption','Tokenization','Audit Logging']},
+  {desc:'Every access to a CDE system — who, what, when, from where — is recorded and retained for at least 12 months per PCI DSS Requirement 10.',ans:'Audit Logging',opts:['TLS Encryption','Tokenization','Audit Logging']},
+];
+let labelDone=0;
+function buildLabelActivity(){
+  const c=document.getElementById('labelContainer');c.innerHTML='';
+  LABEL_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:13.5px;color:#333;font-weight:600;margin-bottom:10px;">"${item.desc}"</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="la${i}">${item.opts.map(o=>`<div class="match-opt" onclick="checkLabel(${i},'${o}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="lf${i}"></div>
+    </div>`;
+  });
+}
+function checkLabel(i,chosen){
+  const item=LABEL_DATA[i];const correct=chosen===item.ans;
+  document.querySelectorAll(`#la${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#la${i} .match-opt`).forEach(o=>{if(o.textContent===chosen)o.className='match-opt '+(correct?'correct':'wrong');if(o.textContent===item.ans)o.className='match-opt correct';});
+  const fb=document.getElementById('lf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> The correct answer is <strong>'+item.ans+'</strong>.';
+  labelDone++;if(labelDone===LABEL_DATA.length){
+    document.getElementById('labelFb').className='feedback show good';
+    document.getElementById('labelFb').innerHTML='<strong>✓ All labelled!</strong> TLS encrypts in transit, Tokenization disguises the PAN, Audit Logging tracks every CDE access.';
+    document.getElementById('s3next').style.display='inline-flex';
+  }
+}
+
+// ── ACTIVITY 4a: SEGMENTATION SCENARIOS ─────────────────────────────────────
+const SEG_DATA=[
+  {threat:'🦠 Malware on the HR server is trying to spread laterally to the payment processing servers on the same physical network.',opts:['Encrypt HR files at rest','Separate HR and CDE onto different VLANs','Train HR staff on phishing'],ans:1,exp:'VLANs logically isolate the networks. Even on the same switch, HR traffic stays on VLAN 20 and payment traffic on VLAN 10 — malware cannot cross that boundary.'},
+  {threat:'🕵️ An attacker who compromised an external marketing server is now sending requests directly toward the token vault.',opts:['Install antivirus on the token vault','Firewall rules blocking all marketing zone traffic from reaching the CDE','Rotate the token vault passwords'],ans:1,exp:'Firewall rules are the right control here. They block unsolicited traffic from the marketing zone to the CDE, stopping lateral movement at the network layer.'},
+  {threat:'👤 A new analytics employee is trying to query the live payment transaction database which contains real PANs.',opts:['ACLs that restrict CDE database access to authorized users only','Move the database to a different server','Give the employee read-only access'],ans:0,exp:'ACLs (Access Control Lists) define exactly who can reach which systems. Analytics staff should never have a network route to the live transaction database.'},
+  {threat:'🌐 Public-facing APIs are exposed directly to the internet with no buffer between them and the core CDE systems.',opts:['Add more encryption to the APIs','Place the APIs in a DMZ with an inner firewall protecting the CDE','Block all internet access to the APIs'],ans:1,exp:'A DMZ creates a buffer zone. The APIs sit in the DMZ — if compromised, the attacker still faces an inner firewall before reaching the core CDE. This limits blast radius.'},
+];
+let segSceneDone=0;
+function buildSegActivity(){
+  const c=document.getElementById('segContainer');c.innerHTML='';
+  SEG_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="segBox${i}">
+      <div style="font-size:13.5px;font-weight:600;color:#333;margin-bottom:10px;display:flex;gap:8px;"><span style="font-size:20px">${item.threat.split(' ')[0]}</span><span>${item.threat.split(' ').slice(1).join(' ')}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="seg${i}">${item.opts.map((o,j)=>`<div class="match-opt" onclick="checkSegScene(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="segf${i}"></div>
+    </div>`;
+  });
+}
+function checkSegScene(i,j){
+  const item=SEG_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#seg${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#seg${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#seg${i} .match-opt`)[item.ans].className='match-opt correct';
+  const fb=document.getElementById('segf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  segSceneDone++;
+  if(i+1<SEG_DATA.length){const next=document.getElementById('segBox'+(i+1));next.style.opacity='1';next.style.pointerEvents='auto';}
+  if(segSceneDone===SEG_DATA.length){document.getElementById('segAllFb').className='feedback show good';document.getElementById('segAllFb').innerHTML='<strong>✓ All 4 scenarios solved!</strong> You correctly applied VLANs, firewalls, ACLs, and DMZ to real threats.';document.getElementById('seg2b').style.display='block';buildSegMatch();}
+}
+const SEG_MATCH=[
+  {abbr:'DMZ',opts:['A buffer network zone between the internet and the internal CDE','A type of VLAN','An intrusion detection system','A key management tool'],ans:0},
+  {abbr:'IPS',opts:['Detects threats and alerts the team','Stores encryption keys securely','Detects threats AND automatically blocks them','Separates networks with rules'],ans:2},
+  {abbr:'ACL',opts:['Encrypts data in transit','A list of rules controlling which systems can communicate with which','A network buffer zone','Replaces PANs with tokens'],ans:1},
+];
+let segMatchDone=0;
+function buildSegMatch(){
+  const c=document.getElementById('segMatchContainer');c.innerHTML='';
+  SEG_MATCH.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:10px;">What is a <span style="color:var(--red)">${item.abbr}</span>?</div>
+      <div class="match-options" id="sm${i}">${item.opts.map((o,j)=>`<div class="match-opt" onclick="checkSegMatch(${i},${j},'${o.replace(/'/g,"\\'")}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="smf${i}"></div>
+    </div>`;
+  });
+}
+function checkSegMatch(i,j,chosen){
+  const item=SEG_MATCH[i];const correct=j===item.ans;
+  document.querySelectorAll(`#sm${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#sm${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#sm${i} .match-opt`)[item.ans].className='match-opt correct';
+  const fb=document.getElementById('smf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> '+item.opts[item.ans];
+  segMatchDone++;if(segMatchDone===SEG_MATCH.length){document.getElementById('segMatchFb').className='feedback show good';document.getElementById('segMatchFb').innerHTML='<strong>✓ Done!</strong> DMZ, IPS, and ACL — three key tools for CDE protection.';document.getElementById('s4next').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 5a: ROLE SCENARIOS ──────────────────────────────────────────────
+const ROLE_DATA=[
+  {situation:'The marketing VLAN can ping the payment processing server. This segmentation gap needs immediate fixing.',opts:['🔐 Crypto & Tokenization Lead','🌐 Network Security Engineer','📋 PCI Compliance Manager','🚨 IR Coordinator'],ans:1,exp:'The Network Security Engineer owns all segmentation controls. A VLAN routing gap is exactly their domain.'},
+  {situation:'Encryption keys used to protect CHD have not been rotated in 14 months. PCI DSS requires regular rotation.',opts:['🌐 Network Security Engineer','📋 PCI Compliance Manager','🔐 Crypto & Tokenization Lead','🚨 IR Coordinator'],ans:2,exp:'The Cryptography & Tokenization Lead manages the full key lifecycle, including rotation schedules and procedures.'},
+  {situation:'The annual PCI DSS audit is 6 weeks away. All evidence documentation needs to be gathered and the QSA site visit scheduled.',opts:['🚨 IR Coordinator','🌐 Network Security Engineer','🔐 Crypto & Tokenization Lead','📋 PCI Compliance Manager'],ans:3,exp:'The PCI Compliance Manager owns the QSA relationship and is responsible for audit readiness, evidence collection, and producing the ROC.'},
+  {situation:'A suspected cardholder data breach has just been detected. The response plan needs to be activated immediately.',opts:['📋 PCI Compliance Manager','🔐 Crypto & Tokenization Lead','🌐 Network Security Engineer','🚨 IR Coordinator'],ans:3,exp:'The Incident Response Coordinator activates and leads the IR plan, coordinates with forensics, and manages breach notification obligations.'},
+];
+let roleDone=0;
+function buildRoles(){
+  const c=document.getElementById('roleContainer');c.innerHTML='';
+  ROLE_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="roleBox${i}">
+      <div class="scenario"><div class="scenario-tag">Situation ${i+1}</div><div class="scenario-text">${item.situation}</div></div>
+      <div class="role-opts" id="ro${i}">${item.opts.map((o,j)=>`<div class="role-btn" onclick="checkRole(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="rf${i}"></div>
+    </div>`;
+  });
+}
+function checkRole(i,j){
+  const item=ROLE_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#ro${i} .role-btn`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#ro${i} .role-btn`)[j].className='role-btn '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#ro${i} .role-btn`)[item.ans].className='role-btn correct';
+  const fb=document.getElementById('rf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'')+item.exp;
+  roleDone++;
+  if(i+1<ROLE_DATA.length){const next=document.getElementById('roleBox'+(i+1));next.style.opacity='1';next.style.pointerEvents='auto';}
+  if(roleDone===ROLE_DATA.length){document.getElementById('role2b').style.display='block';buildAbbrActivity();}
+}
+const ABBR_DATA=[
+  {abbr:'ROC',opts:['Report on Compliance','Record of Controls','Risk and Operations Committee','Register of Changes'],ans:0},
+  {abbr:'IR',opts:['Infrastructure Review','Incident Response','Internal Regulation','Issuer Report'],ans:1},
+  {abbr:'PCI SSC',opts:['Payment Channel Interface Security Standards Committee','PCI Software Security Council','PCI Security Standards Council','Payment Card Issuers Standards Coalition'],ans:2},
+  {abbr:'HSM',opts:['High Security Monitor','Hardware Security Module','Hosted System Manager','Hash Signature Method'],ans:1},
+];
+let abbrDone=0;
+function buildAbbrActivity(){
+  const c=document.getElementById('abbrContainer');c.innerHTML='';
+  ABBR_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:10px;"><span style="color:var(--red)">${item.abbr}</span> stands for...</div>
+      <div class="match-options" id="ab${i}">${item.opts.map((o,j)=>`<div class="match-opt" onclick="checkAbbr(${i},${j},'${o.replace(/'/g,"\\'")}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="abf${i}"></div>
+    </div>`;
+  });
+}
+function checkAbbr(i,j,chosen){
+  const item=ABBR_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#ab${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#ab${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#ab${i} .match-opt`)[item.ans].className='match-opt correct';
+  const fb=document.getElementById('abf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> '+item.abbr+' = "'+item.opts[item.ans]+'"';
+  abbrDone++;if(abbrDone===ABBR_DATA.length){document.getElementById('abbrFb').className='feedback show good';document.getElementById('abbrFb').innerHTML='<strong>✓ Abbreviations mastered!</strong> You are ready for the final quiz.';document.getElementById('s5next').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 6: QUIZ ─────────────────────────────────────────────────────────
+const QUIZ=[
+  {q:"What does SAD stand for, and what is the key rule about it?",opts:["Sensitive Account Data — must be encrypted","Sensitive Authentication Data — must never be stored after authorization","System Access Data — must be logged","Secure Authentication Details — must be tokenized"],ans:1,exp:"SAD = Sensitive Authentication Data (CVV, PIN, magnetic stripe). PCI DSS strictly prohibits storing SAD after a transaction is authorized — not even encrypted."},
+  {q:"Which system is IN SCOPE for PCI DSS compliance?",opts:["The company HR and payroll system","Marketing email campaign platform","Mastercard's authorization and switching system","Corporate file servers"],ans:2,exp:"The authorization and switching system processes every PAN — it's the core CDE. HR, marketing, and file servers have no CHD access and are out of scope when segmented."},
+  {q:"What does TLS stand for and what does it protect?",opts:["Token Layer Security — protects stored data","Transport Layer Security — protects data in transit","Trust Level Standard — defines network zones","Transaction Logging System — records CHD access"],ans:1,exp:"TLS = Transport Layer Security. It encrypts data as it moves between systems. PCI DSS v4.0 requires TLS 1.2 minimum on all CHD transmissions."},
+  {q:"In a card transaction, who makes the final APPROVE or DECLINE decision?",opts:["Mastercard's switching system","The merchant's point-of-sale terminal","The Acquirer bank","The Issuer bank"],ans:3,exp:"The Issuer (the cardholder's bank) makes the final decision based on available funds and fraud rules. Mastercard routes the request; the Issuer approves or declines."},
+  {q:"What is a VLAN?",opts:["A type of firewall that filters malicious traffic","A logically separate network segment on shared physical hardware","An encrypted tunnel between two systems","A cardholder data storage database"],ans:1,exp:"VLAN = Virtual Local Area Network. It logically separates networks on the same hardware — payment traffic and HR traffic ride different VLANs and never mix."},
+  {q:"Which role is responsible for running gap analyses and coordinating the annual PCI DSS audit with the QSA?",opts:["Network Security Engineer","Cryptography & Tokenization Lead","Incident Response Coordinator","PCI Compliance Manager"],ans:3,exp:"The PCI Compliance Manager owns the compliance program — including finding gaps (gap analysis) and working with the QSA (the certified auditor) to produce the ROC."},
+  {q:"A DMZ is best described as...",opts:["A high-security storage area for encryption keys","A buffer network zone between the internet and the internal CDE","A VLAN dedicated to marketing systems","An intrusion prevention tool"],ans:1,exp:"DMZ = Demilitarized Zone. It's a buffer zone — public-facing systems sit in the DMZ. Even if compromised, an attacker faces another firewall before reaching the CDE."},
+  {q:"What is the difference between an IDS and an IPS?",opts:["IDS stores logs; IPS deletes them","IDS works on stored data; IPS works on live data","IDS detects and alerts; IPS detects and also blocks","IDS is a hardware device; IPS is software only"],ans:2,exp:"IDS = Intrusion Detection System (detects and alerts only). IPS = Intrusion Prevention System (detects AND automatically blocks threats). IPS is more proactive."},
+  {q:"The CVV code on the back of a card can be stored encrypted in the CDE for fraud prevention purposes.",opts:["True — encryption makes it safe to store","True — but only for 30 days","False — CVV must be deleted after authorization, not even encrypted storage is allowed","False — but it can be stored as a hash"],ans:2,exp:"FALSE. CVV is SAD. PCI DSS absolutely prohibits storing CVV after authorization — no exceptions for encryption, hashing, or time limits. It must be gone after auth."},
+  {q:"What does QSA stand for, and what do they produce after an audit?",opts:["Quality Security Analyst — they produce a Gap Report","Qualified Security Assessor — they produce a Report on Compliance (ROC)","Quarterly Security Assessment — they produce a Risk Register","Quality Standards Authority — they produce a Compliance Certificate"],ans:1,exp:"QSA = Qualified Security Assessor — a PCI SSC-certified auditor. After a successful assessment they produce the ROC (Report on Compliance), which confirms PCI DSS compliance."},
+];
+let qIdx=0,qScore=0,qAnswered=false;
+function renderQ(){
+  if(qIdx>=QUIZ.length){showQuizDone();return;}
+  const q=QUIZ[qIdx];qAnswered=false;
+  document.getElementById('qNum').textContent='QUESTION '+(qIdx+1);
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('qLabel').textContent='Question '+(qIdx+1)+' of '+QUIZ.length;
+  document.getElementById('qBar').style.width=((qIdx+1)/QUIZ.length*100)+'%';
+  document.getElementById('qScore').textContent='Score: '+qScore;
+  document.getElementById('qFb').classList.remove('show');
+  document.getElementById('qNext').style.display='none';
+  const letters=['A','B','C','D'];
+  document.getElementById('qOptions').innerHTML=q.opts.map((o,i)=>`<div class="opt" onclick="answerQ(${i})"><div class="opt-letter">${letters[i]}</div>${o}</div>`).join('');
+}
+function answerQ(i){
+  if(qAnswered)return;qAnswered=true;
+  const q=QUIZ[qIdx];const correct=i===q.ans;
+  document.querySelectorAll('.opt').forEach((el,j)=>{
+    el.style.pointerEvents='none';
+    if(j===i)el.classList.add(correct?'opt-correct':'opt-wrong');
+    if(j===q.ans)el.classList.add('opt-correct');
+  });
+  if(correct)qScore++;
+  const fb=document.getElementById('qFb');fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'')+q.exp;
+  document.getElementById('qNext').style.display='inline-flex';
+  document.getElementById('qNext').textContent=qIdx<QUIZ.length-1?'Next Question →':'See Results →';
+}
+function nextQ(){qIdx++;renderQ();}
+function showQuizDone(){
+  document.getElementById('quizMain').style.display='none';
+  document.getElementById('quizDone').style.display='block';
+  const pct=Math.round(qScore/QUIZ.length*100);
+  document.getElementById('qFinalScore').textContent=qScore+'/'+QUIZ.length;
+  document.getElementById('qFinalTime').textContent=getTime();
+  document.getElementById('qFinalPct').textContent=pct+'%';
+  let title,sub;
+  if(pct>=90){title='Outstanding! 🎉';sub='You have fully mastered Week 1 PCI DSS concepts. Excellent work!';}
+  else if(pct>=70){title='Great Work! 👍';sub='Solid understanding. Review any missed questions using the Glossary.';}
+  else if(pct>=50){title='Good Effort! 📚';sub='Go back through the missions and try the quiz again.';}
+  else{title='Keep Studying! 💪';sub='Review the glossary and redo the activities — you will get there!';}
+  document.getElementById('qDoneTitle').textContent=title;
+  document.getElementById('qDoneSub').textContent=sub;
+}
+
+
+// ── ACTIVITY 7a: MATCH REQ NUMBER ───────────────────────────────────────────
+const REQ_GOALS = [
+  {color:"1A3A5C",title:"Goal 1: Build & Maintain a Secure Network",reqs:[
+    {num:1,name:"Network Security Controls",plain:"Build a firewall to create a locked boundary around the CDE. Only approved traffic passes.",why:"Without a firewall, every system is exposed. This is your first and most fundamental wall."},
+    {num:2,name:"Secure Configurations",plain:"Change all default passwords before deploying systems. Remove unnecessary software and services.",why:"Attackers know every default password. Leaving them in place is like leaving a note saying 'key under the mat.'"},
+  ]},
+  {color:"7C3AED",title:"Goal 2: Protect Account Data",reqs:[
+    {num:3,name:"Protect Stored Account Data",plain:"Encrypt or tokenize stored CHD. SAD (CVV, PIN) must NEVER be stored after auth — not even encrypted.",why:"Stolen encrypted data is useless without the key. Stolen plaintext PANs are immediately valuable to attackers."},
+    {num:4,name:"Protect CHD During Transmission",plain:"Encrypt all CHD moving across networks using TLS 1.2+. SSL is prohibited.",why:"Data in transit can be intercepted. TLS makes intercepted data unreadable."},
+  ]},
+  {color:"D97706",title:"Goal 3: Maintain a Vulnerability Management Program",reqs:[
+    {num:5,name:"Protect Against Malware",plain:"Run up-to-date anti-malware on every CDE system.",why:"Malware delivers most breaches. A single infected attachment can give attackers a foothold in the CDE."},
+    {num:6,name:"Develop & Maintain Secure Systems",plain:"Patch all software regularly. New vulnerabilities are found every day — unpatched systems are open doors.",why:"Most attacks exploit known, already-patched vulnerabilities. Unpatched systems are easy targets."},
+  ]},
+  {color:"EB001B",title:"Goal 4: Implement Strong Access Control",reqs:[
+    {num:7,name:"Restrict Access by Need-to-Know",plain:"Only people whose job requires CHD access get it. No one else — regardless of rank.",why:"Fewer people with access = smaller attack surface and blast radius if credentials are stolen."},
+    {num:8,name:"Identify Users & Authenticate Access",plain:"Unique IDs for every user. No shared accounts. MFA required for all remote and admin access.",why:"Shared accounts make audit trails impossible. MFA stops most credential-based attacks cold."},
+    {num:9,name:"Restrict Physical Access",plain:"Lock server rooms. Badge access, visitor logs, and CCTV on all CDE locations.",why:"Digital security means nothing if someone can walk up and plug in a USB drive."},
+  ]},
+  {color:"16A34A",title:"Goal 5: Regularly Monitor & Test Networks",reqs:[
+    {num:10,name:"Log & Monitor All Access",plain:"Log every action on every CDE system — who, what, when, where. Retain logs 12 months.",why:"Logs are how you detect a breach and reconstruct what happened. No logs = no evidence."},
+    {num:11,name:"Test Security Systems Regularly",plain:"Annual penetration tests. Quarterly vulnerability scans. Test that segmentation controls work.",why:"You can't know defenses work until you test them. Regular testing finds gaps before attackers do."},
+  ]},
+  {color:"6B7280",title:"Goal 6: Maintain an Information Security Policy",reqs:[
+    {num:12,name:"Support Security with Policies & Programs",plain:"Document a security policy, train all staff annually, maintain an IR plan, vet all vendors.",why:"Technology alone doesn't create security. People and processes must enforce the rules every day."},
+  ]},
+];
+
+function buildReqAccordion(){
+  const c = document.getElementById('reqAccordion');
+  c.innerHTML = REQ_GOALS.map((goal,gi) => `
+    <div style="margin-bottom:10px;border-radius:10px;overflow:hidden;border:2px solid #e5e7eb;">
+      <div style="background:#${goal.color};padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="toggleAcc(${gi})">
+        <span style="color:#fff;font-weight:800;font-size:13px;">${goal.title}</span>
+        <span style="color:rgba(255,255,255,.7);font-size:18px;" id="accIcon${gi}">▼</span>
+      </div>
+      <div id="accBody${gi}" style="display:none;background:#fafbfc;">
+        ${goal.reqs.map(r => `
+          <div style="padding:12px 14px;border-top:1px solid #e5e7eb;">
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <div style="background:#${goal.color};color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:12px;flex-shrink:0;">Req ${r.num}</div>
+              <div>
+                <div style="font-size:13px;font-weight:700;color:#1a1a2e;margin-bottom:3px;">${r.name}</div>
+                <div style="font-size:12px;color:#444;line-height:1.6;margin-bottom:4px;">${r.plain}</div>
+                <div style="font-size:11.5px;color:#6b7280;font-style:italic;line-height:1.5;">💡 Why: ${r.why}</div>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+function toggleAcc(i){
+  const b=document.getElementById('accBody'+i),ic=document.getElementById('accIcon'+i);
+  const open=b.style.display!=='none';b.style.display=open?'none':'block';ic.textContent=open?'▼':'▲';
+}
+
+const REQ_MATCH=[
+  {num:"Requirement 3",opts:["Install firewalls around the CDE","Protect stored cardholder data (encrypt/tokenize)","Log all CDE access for 12 months","Train all employees annually"],ans:1},
+  {num:"Requirement 8",opts:["Restrict physical access to servers","Patch all software regularly","Unique user IDs and MFA for all access","Perform quarterly vulnerability scans"],ans:2},
+  {num:"Requirement 11",opts:["Change all vendor default passwords","Encrypt CHD in transit with TLS","Regularly test and penetration-test security","Limit CHD access to need-to-know only"],ans:2},
+  {num:"Requirement 12",opts:["Run anti-malware on all CDE systems","Document policies and train staff annually","Build a firewall around the CDE","Restrict physical access to cardholder data"],ans:1},
+];
+let reqMatchDone=0;
+function buildReq12Activity(){
+  const c=document.getElementById('req12Container');c.innerHTML='';
+  REQ_MATCH.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:10px;"><span style="color:var(--red)">${item.num}</span> requires organizations to...</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="rm${i}">${item.opts.map((o,j)=>`<div class="match-opt" onclick="checkReqMatch(${i},${j},'${o.replace(/'/g,"\'")}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="rmf${i}"></div>
+    </div>`;
+  });
+}
+function checkReqMatch(i,j,chosen){
+  const item=REQ_MATCH[i];const correct=j===item.ans;
+  document.querySelectorAll(`#rm${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#rm${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#rm${i} .match-opt`)[item.ans].className='match-opt correct';
+  const fb=document.getElementById('rmf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> '+item.opts[item.ans];
+  reqMatchDone++;
+  if(reqMatchDone===REQ_MATCH.length){
+    document.getElementById('req12Fb').className='feedback show good';
+    document.getElementById('req12Fb').innerHTML='<strong>✓ All matched!</strong> You know what each requirement covers.';
+    document.getElementById('req12b').style.display='block';buildGoalMatch();
+  }
+}
+const GOAL_MATCH=[
+  {scenario:'A security team runs an annual penetration test and quarterly vulnerability scans on all CDE systems.',goal:'Goal 5: Monitor & Test',opts:['Goal 1: Secure Network','Goal 2: Protect Data','Goal 3: Vulnerability Mgmt','Goal 4: Access Control','Goal 5: Monitor & Test','Goal 6: Security Policy']},
+  {scenario:'All new employee accounts are set up with unique usernames, strong passwords, and multi-factor authentication.',goal:'Goal 4: Access Control',opts:['Goal 1: Secure Network','Goal 2: Protect Data','Goal 3: Vulnerability Mgmt','Goal 4: Access Control','Goal 5: Monitor & Test','Goal 6: Security Policy']},
+  {scenario:'Card numbers stored in the database are encrypted using AES-256 and PANs are tokenized before being passed downstream.',goal:'Goal 2: Protect Data',opts:['Goal 1: Secure Network','Goal 2: Protect Data','Goal 3: Vulnerability Mgmt','Goal 4: Access Control','Goal 5: Monitor & Test','Goal 6: Security Policy']},
+  {scenario:'The CISO writes a company-wide security policy, all staff complete annual PCI training, and vendors are assessed for compliance.',goal:'Goal 6: Security Policy',opts:['Goal 1: Secure Network','Goal 2: Protect Data','Goal 3: Vulnerability Mgmt','Goal 4: Access Control','Goal 5: Monitor & Test','Goal 6: Security Policy']},
+];
+let goalMatchDone=0;
+function buildGoalMatch(){
+  const c=document.getElementById('goalMatchContainer');c.innerHTML='';
+  GOAL_MATCH.forEach((item,i)=>{
+    c.innerHTML+=`<div class="scenario" id="gms${i}" style="opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};">
+      <div class="scenario-tag">Scenario ${i+1}</div>
+      <div class="scenario-text">${item.scenario}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;" id="gm${i}">${item.opts.map((o,j)=>`<div class="match-opt" onclick="checkGoalMatch(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="gmf${i}"></div>
+    </div>`;
+  });
+}
+function checkGoalMatch(i,j){
+  const item=GOAL_MATCH[i];const chosen=item.opts[j];const correct=chosen===item.goal;
+  document.querySelectorAll(`#gm${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#gm${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#gm${i} .match-opt`).forEach(o=>{if(o.textContent===item.goal)o.className='match-opt correct';});
+  const fb=document.getElementById('gmf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct! </strong>'+item.goal:'<strong>Not quite.</strong> This scenario maps to <strong>'+item.goal+'</strong>.';
+  goalMatchDone++;
+  if(i+1<GOAL_MATCH.length){const n=document.getElementById('gms'+(i+1));n.style.opacity='1';n.style.pointerEvents='auto';}
+  if(goalMatchDone===GOAL_MATCH.length){
+    document.getElementById('goalMatchFb').className='feedback show good';
+    document.getElementById('goalMatchFb').innerHTML='<strong>✓ All 4 scenarios mapped correctly!</strong> You can now connect real-world actions to the 6 PCI DSS Goals.';
+    document.getElementById('s7next').style.display='inline-flex';
+  }
+}
+
+
+
+// ── RESTART ──────────────────────────────────────────────────────────────────
+function restartAll(){
+  chdSelected=new Set();chdChecked=false;tfDone=0;matchDone=0;
+  flowPath=[];flowDone=false;labelDone=0;segSceneDone=0;segMatchDone=0;
+  roleDone=0;abbrDone=0;qIdx=0;qScore=0;qAnswered=false;
+  timerStart=Date.now();clearInterval(timerInt);timerInt=setInterval(()=>{const s=Math.floor((Date.now()-timerStart)/1000);document.getElementById('timerDisplay').textContent=Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;},1000);
+  document.getElementById('quizMain').style.display='block';
+  document.getElementById('quizDone').style.display='none';
+  for(let i=0;i<9;i++){const el=document.getElementById('ci'+i);if(el){el.className='chd-item';el.style.cursor='pointer';}}
+  document.getElementById('chdFeedback').classList.remove('show');
+  document.getElementById('chdNextA').style.display='none';
+  document.getElementById('chdCheckBtn').textContent='✓ Check';document.getElementById('chdCheckBtn').onclick=checkChd;
+  document.getElementById('chdBSection').style.display='none';
+  document.getElementById('scope2b').style.display='none';
+  document.getElementById('flow2b').style.display='none';
+  document.getElementById('seg2b').style.display='none';
+  document.getElementById('role2b').style.display='none';
+  document.getElementById('req12b') && (document.getElementById('req12b').style.display='none');
+  reqMatchDone=0;goalMatchDone=0;
+  document.getElementById('req12b').style.display='none';
+  reqMatchDone=0;goalMatchDone=0;
+  buildScope();buildSegActivity();buildRoles();renderQ();buildReqAccordion();buildReq12Activity();buildReqAccordion();buildReq12Activity();buildGoalMatch();
+  goScreen(0);
+}
+
+
+// ── REQUIREMENTS PANEL ────────────────────────────────────────────────────────
+function openReqPanel(){
+  document.getElementById('reqOverlay').classList.add('open');
+  document.getElementById('reqPanel').classList.add('open');
+  const c=document.getElementById('reqPanelAccordion');
+  if(!c.innerHTML && typeof REQ_GOALS !== 'undefined'){
+    c.innerHTML=REQ_GOALS.map((goal,gi)=>`
+      <div style="margin-bottom:10px;border-radius:10px;overflow:hidden;border:2px solid #e5e7eb;">
+        <div style="background:#${goal.color};padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="togglePanelAcc(${gi})">
+          <span style="color:#fff;font-weight:800;font-size:12.5px;">${goal.title}</span>
+          <span style="color:rgba(255,255,255,.7);font-size:16px;" id="paccIcon${gi}">▼</span>
+        </div>
+        <div id="paccBody${gi}" style="display:none;background:#fafbfc;">
+          ${goal.reqs.map(r=>`<div style="padding:11px 14px;border-top:1px solid #e5e7eb;"><div style="display:flex;gap:9px;align-items:flex-start;"><div style="background:#${goal.color};color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px;flex-shrink:0;margin-top:2px;">Req ${r.num}</div><div><div style="font-size:12.5px;font-weight:700;color:#1a1a2e;margin-bottom:2px;">${r.name}</div><div style="font-size:12px;color:#444;line-height:1.55;margin-bottom:3px;">${r.plain}</div><div style="font-size:11px;color:#6b7280;font-style:italic;">💡 ${r.why}</div></div></div></div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+}
+function closeReqPanel(){document.getElementById('reqOverlay').classList.remove('open');document.getElementById('reqPanel').classList.remove('open');}
+function togglePanelAcc(i){const b=document.getElementById('paccBody'+i),ic=document.getElementById('paccIcon'+i);const open=b.style.display!=='none';b.style.display=open?'none':'block';ic.textContent=open?'▼':'▲';}
+
+// ── HOMEWORK PANEL ─────────────────────────────────────────────────────────────
+function openHwPanel(){document.getElementById('hwOverlay').classList.add('open');document.getElementById('hwPanel').classList.add('open');}
+function closeHwPanel(){document.getElementById('hwOverlay').classList.remove('open');document.getElementById('hwPanel').classList.remove('open');}
+function showHwTab(id,btn){
+  ['hw1','hw2','hw3','hw4'].forEach(t=>{const el=document.getElementById(t);if(el)el.style.display=(t===id?'block':'none');});
+  document.querySelectorAll('#hwPanel .hw-dtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── SKIP BUTTONS ───────────────────────────────────────────────────────────────
+function addSkipButtons(){
+  for(let i=1;i<=7;i++){
+    const screen=document.getElementById('screen'+i);
+    if(!screen)continue;
+    const header=screen.querySelector('.mission-header');
+    if(!header)continue;
+    const btn=document.createElement('button');
+    btn.className='skip-btn';
+    btn.innerHTML='⏭ Skip';
+    btn.title='Skip this mission';
+    (function(n){btn.onclick=function(){goScreen(n+1);};})(i);
+    header.appendChild(btn);
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildGlossary();
+buildScope();
+buildSegActivity();
+buildRoles();
+renderQ();
+buildReqAccordion();buildReq12Activity();
+// Fix dragover on in-scope zone (inline handler has typo)
+document.getElementById('dz-in').addEventListener('dragover',function(e){e.preventDefault();this.classList.add('dz-over');});
+</script>
+</body>
+</html>
